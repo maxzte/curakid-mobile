@@ -39,10 +39,9 @@ fun ErrorView(
             style = CurakidTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
-        val cause = error.cause
-        if (cause?.message != null) {
+        error.cause?.message?.let { causeMessage ->
             Text(
-                text = cause.message!!,
+                text = causeMessage,
                 style = CurakidTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

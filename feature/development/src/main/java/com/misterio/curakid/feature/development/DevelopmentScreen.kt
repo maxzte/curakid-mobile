@@ -77,14 +77,15 @@ fun DevelopmentScreen(
         onClick = { onAddMeasurements(uiState.lifePeriods.map { it.label }) }
     )
 
+    val uiError = uiState.error
     Box(modifier = Modifier.fillMaxSize()) {
         if (uiState.isLoading && uiState.lifePeriods.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-        } else if (uiState.error != null && uiState.lifePeriods.isEmpty()) {
+        } else if (uiError != null && uiState.lifePeriods.isEmpty()) {
             ErrorView(
-                error = uiState.error!!,
+                error = uiError,
                 onRetry = { viewModel.refresh() }
             )
         } else {

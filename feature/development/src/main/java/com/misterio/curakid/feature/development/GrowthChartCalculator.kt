@@ -59,34 +59,32 @@ object GrowthChartCalculator {
         val period = parsePeriod(autoPeriodLabel, lifePeriods)
         val xUnitScale = getXScale(isWfh, period)
 
-        val filteredChildPoints = chartData.asSequence().filter { m ->
-            when (chartType) {
-                GrowthChartType.WeightForAge -> m.weight != null
-                GrowthChartType.HeightForAge -> m.height != null
-                GrowthChartType.WeightForHeight -> m.weight != null && m.height != null
-                GrowthChartType.BMI -> m.weight != null && m.height != null
-                GrowthChartType.HeadCircumference -> m.headCirc != null
-            }
-        }.map { m ->
+        val filteredChildPoints = chartData.mapNotNull { m ->
             val y = when (chartType) {
-                GrowthChartType.WeightForAge -> m.weight!!
-                GrowthChartType.HeightForAge -> m.height!!
-                GrowthChartType.WeightForHeight -> m.weight!!
+                GrowthChartType.WeightForAge -> m.weight
+                GrowthChartType.HeightForAge -> m.height
+                GrowthChartType.WeightForHeight -> m.weight
                 GrowthChartType.BMI -> {
-                    val hM = m.height!! / 100.0
-                    m.weight!! / (hM * hM)
+                    val weight = m.weight
+                    val height = m.height?.takeIf { it > 0.0 }
+                    if (weight != null && height != null) {
+                        val hM = height / 100.0
+                        weight / (hM * hM)
+                    } else {
+                        null
+                    }
                 }
-                GrowthChartType.HeadCircumference -> m.headCirc!!
-            }
+                GrowthChartType.HeadCircumference -> m.headCirc
+            } ?: return@mapNotNull null
 
             val x = if (isWfh) {
-                m.height!!
+                m.height ?: return@mapNotNull null
             } else {
                 val days = ChronoUnit.DAYS.between(child.effectiveBirthDate, m.date.toLocalDate()).toDouble()
                 (days - (period.start * 30.44)) / xUnitScale
             }
             roundForChart(x) to y
-        }.toList()
+        }
 
         val filteredNorms = if (norms.isNotEmpty()) {
             val minXLimit = if (isWfh) 45.0 else period.start * 30.44

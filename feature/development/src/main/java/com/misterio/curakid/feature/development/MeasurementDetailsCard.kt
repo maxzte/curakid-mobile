@@ -64,8 +64,10 @@ internal fun MeasurementDetailsCard(
 
             val weightText = measurement.weight?.let { String.format(Locale.US, "%.1f кг", it) } ?: "—"
             val heightText = measurement.height?.let { String.format(Locale.US, "%.1f см", it) } ?: "—"
-            val bmiText = if (measurement.weight != null && measurement.height != null) {
-                String.format(Locale.US, "%.2f", measurement.weight!! / (measurement.height!! / 100.0).pow(2.0))
+            val weight = measurement.weight
+            val height = measurement.height
+            val bmiText = if (weight != null && height != null && height > 0.0) {
+                String.format(Locale.US, "%.2f", weight / (height / 100.0).pow(2.0))
             } else "—"
             val headCircText = measurement.headCirc?.let { String.format(Locale.US, "%.1f см", it) } ?: "—"
 
