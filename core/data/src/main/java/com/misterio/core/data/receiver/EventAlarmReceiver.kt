@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import com.misterio.core.data.R
 import com.misterio.curakid.core.common.SettingsManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +24,7 @@ class EventAlarmReceiver : BroadcastReceiver() {
     lateinit var settingsManager: SettingsManager
 
     override fun onReceive(context: Context, intent: Intent) {
-        val title = intent.getStringExtra(EXTRA_EVENT_TITLE) ?: "Подія"
+        val title = intent.getStringExtra(EXTRA_EVENT_TITLE) ?: context.getString(R.string.event_default_title)
         val description = intent.getStringExtra(EXTRA_EVENT_DESCRIPTION) ?: ""
         val eventId = intent.getStringExtra(EXTRA_EVENT_ID)
 
@@ -45,10 +46,10 @@ class EventAlarmReceiver : BroadcastReceiver() {
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Нагадування про події",
+            context.getString(R.string.event_reminder_channel_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Канал для точних нагадувань про події та прийоми лікаря"
+            description = context.getString(R.string.event_reminder_channel_description)
             enableVibration(true)
             enableLights(true)
         }

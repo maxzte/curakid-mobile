@@ -11,10 +11,10 @@ class RegisterUseCase @Inject constructor(
             return Result.failure(Exception("All fields are required"))
         }
         if (!isAccepted) {
-            return Result.failure(Exception("Ви повинні погодитись з політикою використання"))
+            return Result.failure(Exception("Terms of service must be accepted"))
         }
         if (!email.matches(EMAIL_REGEX)) {
-            return Result.failure(Exception("Невірний формат email"))
+            return Result.failure(Exception("Invalid email format"))
         }
         return repository.register(email, password, name, isAccepted)
     }

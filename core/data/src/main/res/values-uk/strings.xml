@@ -1,0 +1,5 @@
+<resources>
+    <string name="event_default_title">Подія</string>
+    <string name="event_reminder_channel_name">Нагадування про події</string>
+    <string name="event_reminder_channel_description">Канал для точних нагадувань про події та прийоми лікаря</string>
+</resources>

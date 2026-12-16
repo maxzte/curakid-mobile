@@ -12,7 +12,7 @@ sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
     data class Success<T>(val data: T) : UiState<T>
     data class Error(val error: DomainError) : UiState<Nothing> {
-        val errorMessage: String get() = error.message ?: "Виникла помилка"
+        val errorMessage: String get() = error.message ?: "An error occurred"
     }
 
     fun getOrNull(): T? = (this as? Success)?.data

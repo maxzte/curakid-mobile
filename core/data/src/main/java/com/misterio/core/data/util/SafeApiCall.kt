@@ -26,7 +26,7 @@ suspend inline fun <reified T> safeApiCall(call: suspend () -> Response<T>): Res
             val domainError = when (error) {
                 is DomainError -> error
                 is UnknownHostException, is ConnectException -> DomainError.ServerUnreachableError(cause = error)
-                is SocketTimeoutException -> DomainError.ServerUnreachableError(message = "Час очікування відповіді сервера вичерпано", cause = error)
+                is SocketTimeoutException -> DomainError.ServerUnreachableError(message = "Server response timed out", cause = error)
                 is IOException -> DomainError.NetworkError(cause = error)
                 else -> DomainError.UnknownError(cause = error)
             }
@@ -58,13 +58,13 @@ internal fun <T> mapToDomainError(response: Response<T>): DomainError {
     val cause = Exception(defaultMessage)
 
     return when (response.code()) {
-        400 -> DomainError.BadRequestError(extractedMessage ?: "Некоректний запит", cause = cause)
-        401 -> DomainError.AuthenticationError(extractedMessage ?: "Сесія закінчилася", cause = cause)
-        403 -> DomainError.ForbiddenError(extractedMessage ?: "Доступ заборонено", cause = cause)
-        404 -> DomainError.NotFoundError(extractedMessage ?: "Ресурс не знайдено", cause = cause)
-        409 -> DomainError.ConflictError(extractedMessage ?: "Конфлікт даних або значення вже існує", cause = cause)
-        429 -> DomainError.RateLimitError(extractedMessage ?: "Забагато запитів. Зачекайте хвилину", cause = cause)
-        in 500..599 -> DomainError.ServerError(extractedMessage ?: "Помилка сервера. Спробуйте пізніше", cause = cause)
-        else -> DomainError.UnknownError(extractedMessage ?: "Помилка: ${response.code()}", cause = cause)
+        400 -> DomainError.BadRequestError(extractedMessage ?: "Bad request", cause = cause)
+        401 -> DomainError.AuthenticationError(extractedMessage ?: "Session expired", cause = cause)
+        403 -> DomainError.ForbiddenError(extractedMessage ?: "Access denied", cause = cause)
+        404 -> DomainError.NotFoundError(extractedMessage ?: "Resource not found", cause = cause)
+        409 -> DomainError.ConflictError(extractedMessage ?: "Data conflict or resource already exists", cause = cause)
+        429 -> DomainError.RateLimitError(extractedMessage ?: "Too many requests. Please wait a moment", cause = cause)
+        in 500..599 -> DomainError.ServerError(extractedMessage ?: "Server error. Please try again later", cause = cause)
+        else -> DomainError.UnknownError(extractedMessage ?: "HTTP ${response.code()}", cause = cause)
     }
 }

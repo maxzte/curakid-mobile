@@ -17,7 +17,7 @@ sealed interface ChatStreamEvent {
     data class Metadata(
         val urgencyLevel: String = "ROUTINE",
         val intent: String = "SYMPTOM_OR_ILLNESS",
-        val statusMessage: String = "Звіряю з медичними протоколами ВООЗ...",
+        val statusMessage: String = "",
         val verifiedSources: List<String> = emptyList(),
         val suggestedPrompts: List<String> = emptyList()
     ) : ChatStreamEvent

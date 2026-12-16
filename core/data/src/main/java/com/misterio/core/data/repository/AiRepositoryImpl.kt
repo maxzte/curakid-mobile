@@ -57,7 +57,7 @@ class AiRepositoryImpl @Inject constructor(
         }
 
         if (attempts >= maxAttempts) {
-            emit(Result.failure(Exception("Перевищено час очікування звіту $reportId")))
+            emit(Result.failure(Exception("Report $reportId timed out")))
         }
     }.flowOn(Dispatchers.IO)
 

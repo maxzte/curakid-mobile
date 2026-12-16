@@ -123,7 +123,7 @@ class ChatRepositoryImpl @Inject constructor(
                         val metaObj = JSONObject(data)
                         val urgency = metaObj.optString("urgencyLevel", "ROUTINE")
                         val intent = metaObj.optString("intent", "SYMPTOM_OR_ILLNESS")
-                        val status = metaObj.optString("statusMessage", "Звіряю з медичними протоколами ВООЗ...")
+                        val status = metaObj.optString("statusMessage", "")
                         val sourcesArr = metaObj.optJSONArray("verifiedSources")
                         val sources = mutableListOf<String>()
                         if (sourcesArr != null) {
@@ -163,13 +163,13 @@ class ChatRepositoryImpl @Inject constructor(
                 val error = when {
                     t != null -> t
                     response != null -> when (response.code) {
-                        400 -> DomainError.BadRequestError("Помилка запиту: ${response.code}")
-                        401 -> DomainError.AuthenticationError("Помилка авторизації: ${response.code}")
-                        404 -> DomainError.NotFoundError("Чат не знайдено: ${response.code}")
-                        in 500..599 -> DomainError.ServerError("Помилка сервера: ${response.code}")
-                        else -> DomainError.UnknownError("Помилка з'єднання: ${response.code}")
+                        400 -> DomainError.BadRequestError("Bad request: ${response.code}")
+                        401 -> DomainError.AuthenticationError("Authentication error: ${response.code}")
+                        404 -> DomainError.NotFoundError("Chat not found: ${response.code}")
+                        in 500..599 -> DomainError.ServerError("Server error: ${response.code}")
+                        else -> DomainError.UnknownError("Connection error: ${response.code}")
                     }
-                    else -> DomainError.UnknownError("Невідома помилка стрімінгу")
+                    else -> DomainError.UnknownError("Unknown streaming error")
                 }
                 close(error)
             }

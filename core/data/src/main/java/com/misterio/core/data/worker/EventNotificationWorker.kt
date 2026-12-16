@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.misterio.core.data.R
 import com.misterio.curakid.core.common.SettingsManager
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -28,7 +29,7 @@ class EventNotificationWorker @AssistedInject constructor(
             return Result.success()
         }
 
-        val title = inputData.getString(KEY_EVENT_TITLE) ?: "Подія"
+        val title = inputData.getString(KEY_EVENT_TITLE) ?: applicationContext.getString(R.string.event_default_title)
         val description = inputData.getString(KEY_EVENT_DESCRIPTION) ?: ""
         val eventId = inputData.getString(KEY_EVENT_ID)
 
@@ -42,7 +43,7 @@ class EventNotificationWorker @AssistedInject constructor(
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Нагадування про події",
+            applicationContext.getString(R.string.event_reminder_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT
         )
         notificationManager.createNotificationChannel(channel)
