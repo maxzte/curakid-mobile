@@ -14,6 +14,20 @@ sealed class DomainError(message: String, cause: Throwable? = null) : Throwable(
     class RateLimitError(message: String = "Too many requests. Please wait a moment", cause: Throwable? = null) : DomainError(message, cause)
     class UnknownError(message: String = "An unexpected error occurred", cause: Throwable? = null) : DomainError(message, cause)
 
+    val isTransient: Boolean
+        get() = when (this) {
+            is NetworkError,
+            is ServerUnreachableError,
+            is ServerError,
+            is RateLimitError -> true
+            is AuthenticationError,
+            is NotFoundError,
+            is BadRequestError,
+            is ForbiddenError,
+            is ConflictError,
+            is UnknownError -> false
+        }
+
     companion object {
         fun fromThrowable(throwable: Throwable): DomainError {
             return when (throwable) {
