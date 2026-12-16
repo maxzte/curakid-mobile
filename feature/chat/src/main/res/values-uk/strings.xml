@@ -7,4 +7,8 @@
     <string name="chat_back">Назад</string>
     <string name="chat_error_prefix">Помилка: %1$s</string>
     <string name="chat_error_default">Не вдалося отримати відповідь</string>
+    <string name="chat_suggested_prompts_title">Рекомендовані запитання для початку:</string>
+    <string name="chat_urgency_emergency_alert">Увага: виявлено симптоми, що вимагають термінового огляду лікаря або виклику швидкої допомоги!</string>
+    <string name="chat_urgency_red_flag_alert">Червоний прапорець: симптоми потребують огляду лікаря!</string>
+    <string name="chat_clinical_sources_title">Клінічні джерела ВООЗ/МОЗ:</string>
 </resources>

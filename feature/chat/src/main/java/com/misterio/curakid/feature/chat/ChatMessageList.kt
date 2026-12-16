@@ -129,7 +129,7 @@ fun MessageList(
             )
             if (suggestedPrompts.isNotEmpty() && onSuggestedPromptClick != null) {
                 Text(
-                    text = "Рекомендовані запитання для початку:",
+                    text = stringResource(R.string.chat_suggested_prompts_title),
                     style = CurakidTheme.typography.bodySmall,
                     color = CurakidTheme.colors.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -162,7 +162,7 @@ fun MessageList(
     ) {
         if (activeRedFlag) {
             item(key = "active_red_flag_alert") {
-                UrgencyAlertCard(message = "Увага: виявлено симптоми, що вимагають термінового огляду лікаря або виклику швидкої допомоги!")
+                UrgencyAlertCard(message = stringResource(R.string.chat_urgency_emergency_alert))
             }
         }
 
@@ -181,7 +181,7 @@ fun MessageList(
                 // If AI message had URGENT_RED_FLAG
                 if (message.urgencyLevel == "URGENT_RED_FLAG") {
                     item(key = "${message.id}_alert") {
-                        UrgencyAlertCard(message = "Червоний прапорець: симптоми потребують огляду лікаря!")
+                        UrgencyAlertCard(message = stringResource(R.string.chat_urgency_red_flag_alert))
                     }
                 }
                 renderMarkdownLazy(parsedNode, message.id)
@@ -233,7 +233,7 @@ fun UrgencyAlertCard(message: String, modifier: Modifier = Modifier) {
 fun VerifiedSourcesChips(sources: List<String>, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
         Text(
-            text = "Клінічні джерела ВООЗ/МОЗ:",
+            text = stringResource(R.string.chat_clinical_sources_title),
             style = CurakidTheme.typography.bodySmall,
             color = CurakidTheme.colors.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 2.dp)

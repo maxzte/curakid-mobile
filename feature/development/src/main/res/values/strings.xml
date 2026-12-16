@@ -51,4 +51,6 @@
     <string name="transition_new_stage_desc">Your child has reached a new development stage! Would you like to finish the current period and get a report?</string>
     <string name="transition_early_stage_desc">You haven\'t reached the required age or completed all questions yet. Do you want to proceed?</string>
     <string name="transition_overall_progress">Overall Progress</string>
+    <string name="unit_kg">kg</string>
+    <string name="unit_cm">cm</string>
 </resources>

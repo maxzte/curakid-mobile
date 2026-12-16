@@ -39,7 +39,7 @@ class ForgotPasswordViewModel @Inject constructor(
                     _step.value = ForgotPasswordStep.ResetPassword
                 }
                 .onFailure { error ->
-                    val domainError = (error as? DomainError) ?: DomainError.UnknownError(error.message ?: "Помилка при запиті на скидання паролю", error)
+                    val domainError = (error as? DomainError) ?: DomainError.UnknownError(error.message ?: "Failed to request password reset", error)
                     _uiState.value = UiState.Error(domainError)
                 }
         }
@@ -54,7 +54,7 @@ class ForgotPasswordViewModel @Inject constructor(
                     _step.value = ForgotPasswordStep.Success
                 }
                 .onFailure { error ->
-                    val domainError = (error as? DomainError) ?: DomainError.UnknownError(error.message ?: "Помилка при зміні паролю", error)
+                    val domainError = (error as? DomainError) ?: DomainError.UnknownError(error.message ?: "Failed to reset password", error)
                     _uiState.value = UiState.Error(domainError)
                 }
         }

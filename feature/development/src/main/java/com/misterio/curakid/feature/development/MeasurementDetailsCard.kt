@@ -52,24 +52,26 @@ internal fun MeasurementDetailsCard(
 
             val formattedDate = measurement.date.toLocalDate().toShortDate()
 
+            val unitKg = stringResource(R.string.unit_kg)
+            val unitCm = stringResource(R.string.unit_cm)
             val ageValue = if (selectedChartType == GrowthChartType.WeightForHeight) {
-                "${measurement.height?.roundToInt() ?: 0} см"
+                "${measurement.height?.roundToInt() ?: 0} $unitCm"
             } else {
                 val (months, days) = AgeCalculator.calculateDetailedAge(
                     child?.effectiveBirthDate ?: LocalDate.now(),
                     measurement.date.toLocalDate()
                 )
-                DateTimeUtils.formatAgeDetailed(months, days)
+                DateTimeUtils.formatAgeDetailedLocalized(months, days)
             }
 
-            val weightText = measurement.weight?.let { String.format(Locale.US, "%.1f кг", it) } ?: "—"
-            val heightText = measurement.height?.let { String.format(Locale.US, "%.1f см", it) } ?: "—"
+            val weightText = measurement.weight?.let { String.format(Locale.US, "%.1f %s", it, unitKg) } ?: "—"
+            val heightText = measurement.height?.let { String.format(Locale.US, "%.1f %s", it, unitCm) } ?: "—"
             val weight = measurement.weight
             val height = measurement.height
             val bmiText = if (weight != null && height != null && height > 0.0) {
                 String.format(Locale.US, "%.2f", weight / (height / 100.0).pow(2.0))
             } else "—"
-            val headCircText = measurement.headCirc?.let { String.format(Locale.US, "%.1f см", it) } ?: "—"
+            val headCircText = measurement.headCirc?.let { String.format(Locale.US, "%.1f %s", it, unitCm) } ?: "—"
 
             DetailRow(label = stringResource(R.string.detail_date), value = formattedDate)
             DetailRow(label = stringResource(R.string.detail_age), value = ageValue)

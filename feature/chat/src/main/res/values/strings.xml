@@ -7,4 +7,8 @@
     <string name="chat_back">Back</string>
     <string name="chat_error_prefix">Error: %1$s</string>
     <string name="chat_error_default">Failed to receive a response</string>
+    <string name="chat_suggested_prompts_title">Suggested questions to get started:</string>
+    <string name="chat_urgency_emergency_alert">Warning: symptoms detected that require urgent medical evaluation or emergency care!</string>
+    <string name="chat_urgency_red_flag_alert">Red flag: symptoms require medical evaluation!</string>
+    <string name="chat_clinical_sources_title">WHO/MoH clinical sources:</string>
 </resources>
