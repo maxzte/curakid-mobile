@@ -140,16 +140,14 @@ class AuthRepositoryImpl @Inject constructor(
         suspendRunCatching {
             tokenManager.waitForInitialization()
 
-            val hasRefreshToken = tokenManager.currentRefreshToken != null
-            if (hasRefreshToken) {
-                val res = authApi.refresh(RefreshTokenRequest(tokenManager.currentRefreshToken!!))
-                val body = res.body()
-                if (res.isSuccessful && body != null) {
-                    tokenManager.save(
-                        accessToken = body.accessToken,
-                        refreshToken = body.refreshToken,
-                    )
-                }
+            val refreshToken = tokenManager.currentRefreshToken ?: return@suspendRunCatching
+            val res = authApi.refresh(RefreshTokenRequest(refreshToken))
+            val body = res.body()
+            if (res.isSuccessful && body != null) {
+                tokenManager.save(
+                    accessToken = body.accessToken,
+                    refreshToken = body.refreshToken,
+                )
             }
         }.onFailure { e ->
             Log.e(TAG, "Refresh failed", e)

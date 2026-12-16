@@ -11,13 +11,14 @@ import java.net.UnknownHostException
 suspend fun <T> safeApiCall(call: suspend () -> Response<T>): Result<T> {
     return suspendRunCatching {
         val response = call()
-        if (response.isSuccessful && response.body() != null) {
-            response.body()!!
-        } else if (response.isSuccessful && response.body() == null && response.code() == 204) {
-            @Suppress("UNCHECKED_CAST")
-            Unit as T
-        } else {
-            throw mapToDomainError(response)
+        val body = response.body()
+        when {
+            response.isSuccessful && body != null -> body
+            response.isSuccessful && response.code() in listOf(204, 205) -> {
+                @Suppress("UNCHECKED_CAST")
+                Unit as T
+            }
+            else -> throw mapToDomainError(response)
         }
     }.fold(
         onSuccess = { Result.success(it) },
