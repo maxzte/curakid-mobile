@@ -32,6 +32,19 @@ class SafeApiCallTest {
     }
 
     @Test
+    fun `returns UnknownError when non-Unit endpoint receives 204 with null body`() = runTest {
+        val result = safeApiCall<String> { Response.success<String>(204, null) }
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is DomainError.UnknownError)
+    }
+
+    @Test
+    fun `returns Unit when Unit endpoint receives 200 with null body`() = runTest {
+        val result = safeApiCall<Unit> { Response.success(200, null as Unit?) }
+        assertTrue(result.isSuccess)
+    }
+
+    @Test
     fun `maps 429 to transient RateLimitError`() = runTest {
         val errorBody = """{"message":"slow down"}""".toResponseBody("application/json".toMediaType())
         val result = safeApiCall<String> { Response.error(429, errorBody) }

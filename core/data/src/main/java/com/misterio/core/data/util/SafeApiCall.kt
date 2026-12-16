@@ -8,13 +8,13 @@ import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
-suspend fun <T> safeApiCall(call: suspend () -> Response<T>): Result<T> {
+suspend inline fun <reified T> safeApiCall(call: suspend () -> Response<T>): Result<T> {
     return suspendRunCatching {
         val response = call()
         val body = response.body()
         when {
             response.isSuccessful && body != null -> body
-            response.isSuccessful && response.code() in listOf(204, 205) -> {
+            response.isSuccessful && T::class == Unit::class -> {
                 @Suppress("UNCHECKED_CAST")
                 Unit as T
             }
@@ -35,7 +35,8 @@ suspend fun <T> safeApiCall(call: suspend () -> Response<T>): Result<T> {
     )
 }
 
-private fun <T> mapToDomainError(response: Response<T>): DomainError {
+@PublishedApi
+internal fun <T> mapToDomainError(response: Response<T>): DomainError {
     val errorBodyStr = try {
         response.errorBody()?.string()
     } catch (_: Exception) {
