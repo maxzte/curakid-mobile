@@ -29,4 +29,6 @@
     <string name="error_forbidden">Доступ заборонено</string>
     <string name="error_conflict">Конфлікт даних або значення вже використовується</string>
     <string name="error_rate_limit">Забагато запитів. Зачекайте хвилину</string>
+    <string name="unit_months_short">міс</string>
+    <string name="unit_days_short">дн</string>
 </resources>

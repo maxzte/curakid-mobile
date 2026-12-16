@@ -29,4 +29,6 @@
     <string name="error_forbidden">Access denied</string>
     <string name="error_conflict">Resource already exists or data conflict</string>
     <string name="error_rate_limit">Too many requests. Please wait a moment</string>
+    <string name="unit_months_short">mo</string>
+    <string name="unit_days_short">d</string>
 </resources>

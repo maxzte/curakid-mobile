@@ -1,5 +1,7 @@
 package com.misterio.core.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -7,71 +9,78 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object DateTimeUtils {
-    val UKRAINIAN_LOCALE: Locale = Locale.forLanguageTag("uk")
+    private fun formatter(pattern: String): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
 
-    val dateTimeEventFormat: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", UKRAINIAN_LOCALE)
+    fun formatDateTime(dateTime: LocalDateTime): String =
+        dateTime.format(formatter("d MMMM yyyy, HH:mm"))
 
-    val compactDateTimeFormat: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", UKRAINIAN_LOCALE)
+    fun formatCompactDateTime(dateTime: LocalDateTime): String =
+        dateTime.format(formatter("dd.MM.yyyy HH:mm"))
 
-    val fullDateFormat: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("d MMMM yyyy", UKRAINIAN_LOCALE)
+    fun formatDate(date: LocalDate): String =
+        date.format(formatter("d MMMM yyyy"))
 
-    val mediumDateFormat: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("dd MMM yyyy", UKRAINIAN_LOCALE)
+    fun formatMediumDate(date: LocalDate): String =
+        date.format(formatter("dd MMM yyyy"))
 
-    val dayMonthFormat: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("d MMMM", UKRAINIAN_LOCALE)
+    fun formatDayMonth(date: LocalDate): String =
+        date.format(formatter("d MMMM"))
 
-    val shortDateFormat: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("dd.MM.yyyy", UKRAINIAN_LOCALE)
+    fun formatShortDate(date: LocalDate): String =
+        date.format(formatter("dd.MM.yyyy"))
 
-    val monthYearFormat: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("LLLL yyyy", UKRAINIAN_LOCALE)
-
-    fun formatDateTime(dateTime: LocalDateTime): String = dateTime.format(dateTimeEventFormat)
-
-    fun formatCompactDateTime(dateTime: LocalDateTime): String = dateTime.format(compactDateTimeFormat)
-
-    fun formatDate(date: LocalDate): String = date.format(fullDateFormat)
-
-    fun formatMediumDate(date: LocalDate): String = date.format(mediumDateFormat)
-
-    fun formatDayMonth(date: LocalDate): String = date.format(dayMonthFormat)
-
-    fun formatShortDate(date: LocalDate): String = date.format(shortDateFormat)
-
-    fun formatMonthYear(yearMonth: YearMonth): String =
-        yearMonth.format(monthYearFormat).replaceFirstChar {
-            if (it.isLowerCase()) it.titlecase(UKRAINIAN_LOCALE) else it.toString()
+    fun formatMonthYear(yearMonth: YearMonth): String {
+        val locale = Locale.getDefault()
+        return yearMonth.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar {
+            if (it.isLowerCase()) it.titlecase(locale) else it.toString()
         }
+    }
 
-    fun formatMonthYear(date: LocalDate): String =
-        date.format(monthYearFormat).replaceFirstChar {
-            if (it.isLowerCase()) it.titlecase(UKRAINIAN_LOCALE) else it.toString()
+    fun formatMonthYear(date: LocalDate): String {
+        val locale = Locale.getDefault()
+        return date.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar {
+            if (it.isLowerCase()) it.titlecase(locale) else it.toString()
         }
+    }
 
     /**
-     * Formats child age in a human-friendly format (e.g., "3 міс 12 дн" or "15 дн").
+     * Formats child age in a human-friendly format (e.g., "3 міс 12 дн" or "3 mo 12 d").
      */
-    fun formatAgeDetailed(months: Int, days: Int): String {
+    fun formatAgeDetailed(
+        months: Int,
+        days: Int,
+        monthsUnit: String = "міс",
+        daysUnit: String = "дн"
+    ): String {
         return if (months > 0) {
-            if (days > 0) "$months міс $days дн" else "$months міс"
+            if (days > 0) "$months $monthsUnit $days $daysUnit" else "$months $monthsUnit"
         } else {
-            "$days дн"
+            "$days $daysUnit"
         }
     }
 
     /**
      * Formats total days into months and days (approximating 30 days per month).
      */
-    fun formatAgeDetailed(totalDays: Int): String {
-        if (totalDays <= 0) return "0 дн"
+    fun formatAgeDetailed(
+        totalDays: Int,
+        monthsUnit: String = "міс",
+        daysUnit: String = "дн"
+    ): String {
+        if (totalDays <= 0) return "0 $daysUnit"
         val months = totalDays / 30
         val remainingDays = totalDays % 30
-        return formatAgeDetailed(months, remainingDays)
+        return formatAgeDetailed(months, remainingDays, monthsUnit, daysUnit)
     }
+
+    @Composable
+    fun formatAgeDetailedLocalized(months: Int, days: Int): String = formatAgeDetailed(
+        months = months,
+        days = days,
+        monthsUnit = stringResource(R.string.unit_months_short),
+        daysUnit = stringResource(R.string.unit_days_short)
+    )
 }
 
 fun LocalDateTime.toFormatted(): String = DateTimeUtils.formatDateTime(this)
