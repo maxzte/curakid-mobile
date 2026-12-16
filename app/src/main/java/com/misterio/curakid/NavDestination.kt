@@ -1,5 +1,6 @@
 package com.misterio.curakid
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -86,11 +87,11 @@ sealed interface Route : NavKey {
 
 enum class BottomTab(
     val icon: ImageVector,
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val root: Route,
 ) {
-    HOME(Icons.Default.Home, label = "Головна", Route.HomeRoot),
-    CALENDAR(Icons.Default.CalendarMonth, label = "Календар", Route.CalendarRoot.DEFAULT),
-    GROWTH(Icons.Default.Timeline, label = "Зростання", Route.GrowthRoot),
-    PROFILE(Icons.Default.AccountCircle, label = "Профіль", Route.ProfileRoot)
+    HOME(Icons.Default.Home, labelRes = R.string.nav_home, Route.HomeRoot),
+    CALENDAR(Icons.Default.CalendarMonth, labelRes = R.string.nav_calendar, Route.CalendarRoot.DEFAULT),
+    GROWTH(Icons.Default.Timeline, labelRes = R.string.nav_growth, Route.GrowthRoot),
+    PROFILE(Icons.Default.AccountCircle, labelRes = R.string.nav_profile, Route.ProfileRoot)
 }

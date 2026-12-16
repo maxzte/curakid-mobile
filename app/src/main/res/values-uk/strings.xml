@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Curakid</string>
+    <string name="profile">Профіль</string>
+    <string name="offline_mode">Немає інтернет-з\'єднання</string>
+    <string name="offline_mode_desc">Дані зберігаються локально та синхронізуються при появі мережі</string>
+    <string name="syncing_with_server">Синхронізація даних з сервером...</string>
+    <string name="nav_home">Головна</string>
+    <string name="nav_calendar">Календар</string>
+    <string name="nav_growth">Зростання</string>
+    <string name="nav_profile">Профіль</string>
+    <string name="fcm_channel_name">Сповіщення CuraKid</string>
+    <string name="fcm_channel_description">Сповіщення про вакцинацію, огляди та аналізи CuraKid</string>
+</resources>

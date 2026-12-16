@@ -102,7 +102,7 @@ fun OfflineIndicator(
                     text = if (!isConnected) {
                         stringResource(R.string.offline_mode)
                     } else {
-                        "Синхронізація даних з сервером..."
+                        stringResource(R.string.syncing_with_server)
                     },
                     color = contentColor,
                     style = CurakidTheme.typography.labelSmall
@@ -338,15 +338,16 @@ fun LiquidTabItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
+        val label = stringResource(tab.labelRes)
         Icon(
             imageVector = tab.icon,
-            contentDescription = tab.label,
+            contentDescription = label,
             modifier = Modifier.size(22.dp),
             tint = contentColor
         )
 
         Text(
-            text = tab.label,
+            text = label,
             style = CurakidTheme.typography.labelSmall,
             color = contentColor,
             maxLines = 1

@@ -15,6 +15,7 @@ import com.misterio.core.domain.repository.NotificationRepository
 import com.misterio.core.domain.sync.SyncController
 import com.misterio.core.domain.util.suspendRunCatching
 import com.misterio.curakid.MainActivity
+import com.misterio.curakid.R
 import com.misterio.curakid.core.common.AppDataStore
 import com.misterio.curakid.core.common.SettingsManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -115,10 +116,10 @@ class CurakidFirebaseMessagingService : FirebaseMessagingService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 FCM_CHANNEL_ID,
-                "CuraKid Notifications",
+                getString(R.string.fcm_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Сповіщення про вакцинацію, огляди та аналізи CuraKid"
+                description = getString(R.string.fcm_channel_description)
             }
             notificationManager.createNotificationChannel(channel)
         }
