@@ -27,9 +27,9 @@ object BiometricHelper {
 
     fun showBiometricPrompt(
         activity: FragmentActivity,
-        title: String = "Вхід до CuraKid",
-        subtitle: String = "Підтвердіть вашу особу",
-        negativeButtonText: String = "Використати ПІН-код",
+        title: String,
+        subtitle: String,
+        negativeButtonText: String,
         onSuccess: () -> Unit,
         onError: (errorCode: Int, errString: CharSequence) -> Unit = { _, _ -> }
     ) {

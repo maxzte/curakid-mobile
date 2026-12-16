@@ -179,7 +179,7 @@ fun AddChildContent(
             headlineContent = {
                 Text(
                     text = if (formState.birthDateMillis == 0L) {
-                        "Оберіть дату народження"
+                        stringResource(R.string.add_child_select_birth_date)
                     } else {
                         Instant.ofEpochMilli(formState.birthDateMillis)
                             .atZone(ZoneId.systemDefault())
@@ -214,7 +214,9 @@ fun AddChildContent(
                         onClick = { onGenderChange(g) }
                     )
                     Text(
-                        text = if (g == Gender.MALE) "Хлопчик" else "Дівчинка"
+                        text = stringResource(
+                            if (g == Gender.MALE) R.string.gender_male else R.string.gender_female
+                        )
                     )
                 }
             }
@@ -256,7 +258,7 @@ fun AddChildContent(
                 label = stringResource(R.string.add_child_birth_week),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 error = if (formState.isPremature && formState.gestationalWeeks !in 20..37 && formState.gestationalWeeks != 0)
-                    "Введіть коректний тиждень (20-37)" else null
+                    stringResource(R.string.add_child_gestational_weeks_error) else null
             )
         }
 

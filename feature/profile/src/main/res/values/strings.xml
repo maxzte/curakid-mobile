@@ -36,4 +36,61 @@
     <string name="add">Add</string>
     <string name="edit">Edit</string>
     <string name="user_name">Name</string>
+    <string name="medical_category_allergies">Allergies</string>
+    <string name="medical_category_chronic">Chronic conditions</string>
+    <string name="medical_category_past">Past illnesses</string>
+    <string name="medical_category_features">Special features</string>
+    <string-array name="medical_suggestions_allergies">
+        <item>Penicillin</item>
+        <item>Peanuts</item>
+        <item>Lactose</item>
+        <item>Gluten</item>
+        <item>Pollen</item>
+        <item>Pet dander</item>
+        <item>Insect bites</item>
+        <item>Latex</item>
+        <item>Seafood</item>
+        <item>Eggs</item>
+        <item>Honey</item>
+    </string-array>
+    <string-array name="medical_suggestions_chronic">
+        <item>Bronchial asthma</item>
+        <item>Type 1 diabetes</item>
+        <item>Atopic dermatitis</item>
+        <item>Epilepsy</item>
+        <item>Celiac disease</item>
+        <item>Cystic fibrosis</item>
+        <item>Hypothyroidism</item>
+        <item>Autism (ASD)</item>
+        <item>ADHD</item>
+    </string-array>
+    <string-array name="medical_suggestions_past">
+        <item>Chickenpox</item>
+        <item>Measles</item>
+        <item>Rubella</item>
+        <item>Mumps</item>
+        <item>Whooping cough</item>
+        <item>Scarlet fever</item>
+        <item>Mononucleosis</item>
+        <item>Hepatitis A</item>
+        <item>COVID-19</item>
+    </string-array>
+    <string-array name="medical_suggestions_features">
+        <item>Premature</item>
+        <item>Wears glasses</item>
+        <item>Hearing aid</item>
+        <item>Vegetarian</item>
+        <item>Vegan</item>
+        <item>Orthodontic treatment</item>
+        <item>Speech therapy</item>
+        <item>Physical therapy</item>
+    </string-array>
+    <string name="medical_picker_placeholder">Enter name...</string>
+    <string name="biometric_prompt_title">Sign in to CuraKid</string>
+    <string name="biometric_prompt_subtitle">Verify your identity</string>
+    <string name="biometric_prompt_negative">Use PIN code</string>
+    <string name="add_child_select_birth_date">Select date of birth</string>
+    <string name="gender_male">Boy</string>
+    <string name="gender_female">Girl</string>
+    <string name="add_child_gestational_weeks_error">Enter a valid week (20-37)</string>
 </resources>

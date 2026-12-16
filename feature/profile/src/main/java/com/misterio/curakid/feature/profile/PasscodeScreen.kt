@@ -68,10 +68,17 @@ fun PasscodeScreen(
     val activity = remember(context) { BiometricHelper.findActivity(context) }
     val isBiometricAvailable = remember(context) { BiometricHelper.isBiometricAvailable(context) }
 
+    val biometricTitle = stringResource(R.string.biometric_prompt_title)
+    val biometricSubtitle = stringResource(R.string.biometric_prompt_subtitle)
+    val biometricNegative = stringResource(R.string.biometric_prompt_negative)
+
     fun triggerBiometrics() {
         activity?.let {
             BiometricHelper.showBiometricPrompt(
                 activity = it,
+                title = biometricTitle,
+                subtitle = biometricSubtitle,
+                negativeButtonText = biometricNegative,
                 onSuccess = viewModel::onBiometricSuccess
             )
         }

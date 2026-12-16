@@ -44,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,6 +58,7 @@ fun MedicalPickerModal(
     onDismiss: () -> Unit,
     onConfirm: (List<String>) -> Unit
 ) {
+    val suggestions = stringArrayResource(category.suggestionsArrayRes).toList()
     var localSelected by remember { mutableStateOf(selectedItems.toSet()) }
     var customInput by remember { mutableStateOf("") }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -98,7 +101,7 @@ fun MedicalPickerModal(
                         )
                     }
                     Text(
-                        category.title,
+                        stringResource(category.titleRes),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = CurakidTheme.colors.onBackground
@@ -119,7 +122,7 @@ fun MedicalPickerModal(
                 contentPadding = PaddingValues(vertical = 4.dp)
             ) {
                 items(
-                    items = category.suggestions,
+                    items = suggestions,
                     key = { it },
                     contentType = { "suggestion" }
                 ) { suggestion ->
@@ -169,7 +172,7 @@ fun MedicalPickerModal(
                 }
 
                 // Custom added items that are not in suggestions
-                val customSelected = localSelected - category.suggestions.toSet()
+                val customSelected = localSelected - suggestions.toSet()
                 if (customSelected.isNotEmpty()) {
                     items(
                         items = customSelected.toList(),
@@ -236,7 +239,7 @@ fun MedicalPickerModal(
                         value = customInput,
                         onValueChange = { customInput = it },
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text("Введіть назву...", fontSize = 14.sp) },
+                        placeholder = { Text(stringResource(R.string.medical_picker_placeholder), fontSize = 14.sp) },
                         singleLine = true,
                         shape = CurakidTheme.Radius.md,
                         colors = OutlinedTextFieldDefaults.colors(

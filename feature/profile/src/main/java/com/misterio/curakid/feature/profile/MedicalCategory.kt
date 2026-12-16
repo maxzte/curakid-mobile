@@ -1,5 +1,7 @@
 package com.misterio.curakid.feature.profile
 
+import androidx.annotation.ArrayRes
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MonitorHeart
@@ -12,62 +14,44 @@ import com.misterio.core.domain.model.Child
 import com.misterio.core.ui.theme.CurakidTheme
 
 enum class MedicalCategory(
-    val title: String,
+    @param:StringRes val titleRes: Int,
     val getIconBg: @Composable () -> Color,
     val getIconTint: @Composable () -> Color,
     val getChipBg: @Composable () -> Color,
     val getChipText: @Composable () -> Color,
-    val suggestions: List<String>
+    @param:ArrayRes val suggestionsArrayRes: Int
 ) {
     ALLERGIES(
-        title = "Алергії",
+        titleRes = R.string.medical_category_allergies,
         getIconBg = { CurakidTheme.colors.errorContainer },
         getIconTint = { CurakidTheme.colors.error },
         getChipBg = { CurakidTheme.colors.errorContainer },
         getChipText = { CurakidTheme.colors.error },
-        suggestions = listOf(
-            "Пеніцилін", "Арахіс", "Лактоза", "Глютен",
-            "Пилок", "Шерсть тварин", "Укуси комах",
-            "Латекс", "Морепродукти", "Яйця", "Мед"
-        )
+        suggestionsArrayRes = R.array.medical_suggestions_allergies
     ),
     CHRONIC(
-        title = "Хронічні хвороби",
+        titleRes = R.string.medical_category_chronic,
         getIconBg = { CurakidTheme.colors.tertiaryContainer },
         getIconTint = { CurakidTheme.colors.tertiary },
         getChipBg = { CurakidTheme.colors.tertiaryContainer },
         getChipText = { CurakidTheme.colors.tertiary },
-        suggestions = listOf(
-            "Бронхіальна астма", "Цукровий діабет 1 типу",
-            "Атопічний дерматит", "Епілепсія",
-            "Целіакія", "Муковісцидоз", "Гіпотиреоз",
-            "Аутизм (ASD)", "СДУГ"
-        )
+        suggestionsArrayRes = R.array.medical_suggestions_chronic
     ),
     PAST(
-        title = "Перенесені хвороби",
+        titleRes = R.string.medical_category_past,
         getIconBg = { CurakidTheme.colors.secondaryContainer },
         getIconTint = { CurakidTheme.colors.secondary },
         getChipBg = { CurakidTheme.colors.secondaryContainer },
         getChipText = { CurakidTheme.colors.secondary },
-        suggestions = listOf(
-            "Вітряна віспа", "Кір", "Краснуха",
-            "Паротит", "Коклюш", "Скарлатина",
-            "Мононуклеоз", "Гепатит A", "COVID-19"
-        )
+        suggestionsArrayRes = R.array.medical_suggestions_past
     ),
     FEATURES(
-        title = "Особливості",
+        titleRes = R.string.medical_category_features,
         getIconBg = { CurakidTheme.colors.primaryContainer },
         getIconTint = { CurakidTheme.colors.primary },
         getChipBg = { CurakidTheme.colors.primaryContainer },
         getChipText = { CurakidTheme.colors.primary },
-        suggestions = listOf(
-            "Недоношена/ний", "Носить окуляри",
-            "Слуховий апарат", "Вегетаріанець",
-            "Веган", "Ортодонтичне лікування",
-            "Логопедична терапія", "ЛФК"
-        )
+        suggestionsArrayRes = R.array.medical_suggestions_features
     );
 
     val icon: ImageVector

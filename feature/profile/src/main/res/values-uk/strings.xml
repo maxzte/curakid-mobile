@@ -36,4 +36,61 @@
     <string name="add">Додати</string>
     <string name="edit">Редагувати</string>
     <string name="user_name">Імʼя</string>
+    <string name="medical_category_allergies">Алергії</string>
+    <string name="medical_category_chronic">Хронічні хвороби</string>
+    <string name="medical_category_past">Перенесені хвороби</string>
+    <string name="medical_category_features">Особливості</string>
+    <string-array name="medical_suggestions_allergies">
+        <item>Пеніцилін</item>
+        <item>Арахіс</item>
+        <item>Лактоза</item>
+        <item>Глютен</item>
+        <item>Пилок</item>
+        <item>Шерсть тварин</item>
+        <item>Укуси комах</item>
+        <item>Латекс</item>
+        <item>Морепродукти</item>
+        <item>Яйця</item>
+        <item>Мед</item>
+    </string-array>
+    <string-array name="medical_suggestions_chronic">
+        <item>Бронхіальна астма</item>
+        <item>Цукровий діабет 1 типу</item>
+        <item>Атопічний дерматит</item>
+        <item>Епілепсія</item>
+        <item>Целіакія</item>
+        <item>Муковісцидоз</item>
+        <item>Гіпотиреоз</item>
+        <item>Аутизм (ASD)</item>
+        <item>СДУГ</item>
+    </string-array>
+    <string-array name="medical_suggestions_past">
+        <item>Вітряна віспа</item>
+        <item>Кір</item>
+        <item>Краснуха</item>
+        <item>Паротит</item>
+        <item>Коклюш</item>
+        <item>Скарлатина</item>
+        <item>Мононуклеоз</item>
+        <item>Гепатит A</item>
+        <item>COVID-19</item>
+    </string-array>
+    <string-array name="medical_suggestions_features">
+        <item>Недоношена/ний</item>
+        <item>Носить окуляри</item>
+        <item>Слуховий апарат</item>
+        <item>Вегетаріанець</item>
+        <item>Веган</item>
+        <item>Ортодонтичне лікування</item>
+        <item>Логопедична терапія</item>
+        <item>ЛФК</item>
+    </string-array>
+    <string name="medical_picker_placeholder">Введіть назву...</string>
+    <string name="biometric_prompt_title">Вхід до CuraKid</string>
+    <string name="biometric_prompt_subtitle">Підтвердіть вашу особу</string>
+    <string name="biometric_prompt_negative">Використати ПІН-код</string>
+    <string name="add_child_select_birth_date">Оберіть дату народження</string>
+    <string name="gender_male">Хлопчик</string>
+    <string name="gender_female">Дівчинка</string>
+    <string name="add_child_gestational_weeks_error">Введіть коректний тиждень (20-37)</string>
 </resources>
