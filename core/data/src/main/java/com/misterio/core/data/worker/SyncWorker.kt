@@ -72,7 +72,7 @@ class SyncWorker @AssistedInject constructor(
             SyncResult.Success
         } else {
             val error = result.exceptionOrNull() ?: DomainError.UnknownError()
-            if (error is DomainError.NetworkError || error is DomainError.ServerError) {
+            if (DomainError.fromThrowable(error).isTransient) {
                 SyncResult.TransientFailure(error)
             } else {
                 SyncResult.PermanentFailure(error)
