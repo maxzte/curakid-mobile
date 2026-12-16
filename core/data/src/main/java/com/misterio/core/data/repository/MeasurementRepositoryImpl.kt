@@ -3,6 +3,7 @@ package com.misterio.core.data.repository
 import android.util.Log
 import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.data.mapper.toEntity
+import com.misterio.core.data.util.SyncBatchTracker
 import com.misterio.core.data.util.SyncManager
 import com.misterio.core.data.util.safeApiCall
 import com.misterio.core.database.dao.ChartNormDao
@@ -133,8 +134,7 @@ class MeasurementRepositoryImpl @Inject constructor(
         val unsynced = measurementDao.getUnsyncedMeasurements()
         if (unsynced.isEmpty()) return SyncResult.Success
 
-        var transientFailure: Throwable? = null
-        var permanentFailure: Throwable? = null
+        val tracker = SyncBatchTracker()
 
         for (measurement in unsynced) {
             val child = childDao.getChildById(measurement.childId)
@@ -157,19 +157,13 @@ class MeasurementRepositoryImpl @Inject constructor(
             }.onFailure { error ->
                 if (error is DomainError.BadRequestError) {
                     measurementDao.insertMeasurement(measurement.copy(isSynced = true))
-                } else if (error is DomainError.NetworkError || error is DomainError.ServerError) {
-                    transientFailure = error
                 } else {
-                    permanentFailure = error
+                    tracker.recordFailure(error)
                 }
             }
         }
 
-        return when {
-            transientFailure != null -> SyncResult.TransientFailure(transientFailure!!)
-            permanentFailure != null -> SyncResult.PermanentFailure(permanentFailure!!)
-            else -> SyncResult.Success
-        }
+        return tracker.toSyncResult()
     }
 
     private companion object {

@@ -209,4 +209,15 @@ class ChildRepositoryImplTest {
         coVerify { childApi.createChild(any()) }
         coVerify { childDao.insertChild(match { it.isSynced }) }
     }
+
+    @Test
+    fun syncPending_serverUnreachable_returnsTransientFailure() = runTest {
+        val unsynced = testChildEntity.copy(isSynced = false)
+        coEvery { childDao.getUnsyncedChildren() } returns listOf(unsynced)
+        coEvery { childApi.updateChild(any(), any()) } throws java.net.UnknownHostException("offline")
+
+        val result = repository.syncPending()
+
+        assertTrue(result is SyncResult.TransientFailure)
+    }
 }

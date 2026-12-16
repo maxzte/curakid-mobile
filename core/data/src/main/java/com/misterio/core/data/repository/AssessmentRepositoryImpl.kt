@@ -3,6 +3,7 @@ package com.misterio.core.data.repository
 import android.util.Log
 import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.data.mapper.toEntity
+import com.misterio.core.data.util.SyncBatchTracker
 import com.misterio.core.data.util.SyncManager
 import com.misterio.core.data.util.safeApiCall
 import com.misterio.core.database.dao.AssessmentDao
@@ -216,8 +217,7 @@ class AssessmentRepositoryImpl @Inject constructor(
         val unsynced = dao.getUnsyncedAssessments()
         if (unsynced.isEmpty()) return SyncResult.Success
 
-        var transientFailure: Throwable? = null
-        var permanentFailure: Throwable? = null
+        val tracker = SyncBatchTracker()
 
         for (assessment in unsynced) {
             val child = childDao.getChildById(assessment.childId)
@@ -252,19 +252,11 @@ class AssessmentRepositoryImpl @Inject constructor(
                     dao.markAsSynced(assessment.id)
                 }
             }.onFailure { error ->
-                if (error is DomainError.NetworkError || error is DomainError.ServerError) {
-                    transientFailure = error
-                } else {
-                    permanentFailure = error
-                }
+                tracker.recordFailure(error)
             }
         }
 
-        return when {
-            transientFailure != null -> SyncResult.TransientFailure(transientFailure!!)
-            permanentFailure != null -> SyncResult.PermanentFailure(permanentFailure!!)
-            else -> SyncResult.Success
-        }
+        return tracker.toSyncResult()
     }
 
     private fun Answer.toDto() = AnswerRequest(

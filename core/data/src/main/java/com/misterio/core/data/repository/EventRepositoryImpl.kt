@@ -3,6 +3,7 @@ package com.misterio.core.data.repository
 import android.util.Log
 import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.data.mapper.toEntity
+import com.misterio.core.data.util.SyncBatchTracker
 import com.misterio.core.data.util.SyncManager
 import com.misterio.core.data.util.safeApiCall
 import com.misterio.core.database.dao.ChildDao
@@ -164,8 +165,7 @@ class EventRepositoryImpl @Inject constructor(
 
         if (unsynced.isEmpty() && pendingDeletes.isEmpty()) return SyncResult.Success
 
-        var transientFailure: Throwable? = null
-        var permanentFailure: Throwable? = null
+        val tracker = SyncBatchTracker()
 
         // Sync Deletions
         for (event in pendingDeletes) {
@@ -173,12 +173,10 @@ class EventRepositoryImpl @Inject constructor(
             result.onSuccess {
                 eventDao.hardDeleteEvent(event.id)
             }.onFailure { error ->
-                if (error is DomainError.NetworkError || error is DomainError.ServerError) {
-                    transientFailure = error
-                } else if (error is DomainError.NotFoundError) {
+                if (error is DomainError.NotFoundError) {
                     eventDao.hardDeleteEvent(event.id)
                 } else {
-                    permanentFailure = error
+                    tracker.recordFailure(error)
                 }
             }
         }
@@ -221,19 +219,11 @@ class EventRepositoryImpl @Inject constructor(
             result.onSuccess {
                 eventDao.markAsSynced(event.id)
             }.onFailure { error ->
-                if (error is DomainError.NetworkError || error is DomainError.ServerError) {
-                    transientFailure = error
-                } else {
-                    permanentFailure = error
-                }
+                tracker.recordFailure(error)
             }
         }
 
-        return when {
-            transientFailure != null -> SyncResult.TransientFailure(transientFailure!!)
-            permanentFailure != null -> SyncResult.PermanentFailure(permanentFailure!!)
-            else -> SyncResult.Success
-        }
+        return tracker.toSyncResult()
     }
 
     private companion object {

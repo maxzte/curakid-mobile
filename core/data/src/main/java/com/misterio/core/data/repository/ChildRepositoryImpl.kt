@@ -9,6 +9,7 @@ import com.misterio.core.data.mapper.toUpdateRequest
 import com.misterio.core.domain.model.DomainError
 import com.misterio.core.domain.sync.SyncResult
 import com.misterio.core.network.dto.CreateChildRequest
+import com.misterio.core.data.util.SyncBatchTracker
 import com.misterio.core.data.util.SyncManager
 import com.misterio.core.data.util.safeApiCall
 import com.misterio.core.database.dao.ChildDao
@@ -142,8 +143,7 @@ class ChildRepositoryImpl @Inject constructor(
         val unsynced = childDao.getUnsyncedChildren()
         if (unsynced.isEmpty()) return SyncResult.Success
 
-        var transientFailure: Throwable? = null
-        var permanentFailure: Throwable? = null
+        val tracker = SyncBatchTracker()
 
         for (child in unsynced) {
             val updateResult = safeApiCall { childApi.updateChild(child.id, child.toUpdateRequest()) }
@@ -169,19 +169,11 @@ class ChildRepositoryImpl @Inject constructor(
             result.onSuccess { syncedChild ->
                 childDao.insertChild(syncedChild.toEntity())
             }.onFailure { error ->
-                if (error is DomainError.NetworkError || error is DomainError.ServerError) {
-                    transientFailure = error
-                } else {
-                    permanentFailure = error
-                }
+                tracker.recordFailure(error)
             }
         }
 
-        return when {
-            transientFailure != null -> SyncResult.TransientFailure(transientFailure)
-            permanentFailure != null -> SyncResult.PermanentFailure(permanentFailure)
-            else -> SyncResult.Success
-        }
+        return tracker.toSyncResult()
     }
 
     private companion object {
