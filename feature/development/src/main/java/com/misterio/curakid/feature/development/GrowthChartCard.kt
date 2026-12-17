@@ -2,7 +2,6 @@
 
 package com.misterio.curakid.feature.development
 
-import com.misterio.curakid.core.common.log.AppLogger
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

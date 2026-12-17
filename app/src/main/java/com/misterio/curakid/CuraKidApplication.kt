@@ -19,10 +19,11 @@ class CuraKidApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        val crashlytics = FirebaseCrashlytics.getInstance()
+        crashlytics.setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG)
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         } else {
-            val crashlytics = FirebaseCrashlytics.getInstance()
             Timber.plant(
                 ReleaseTree(
                     recordException = { throwable -> crashlytics.recordException(throwable) },

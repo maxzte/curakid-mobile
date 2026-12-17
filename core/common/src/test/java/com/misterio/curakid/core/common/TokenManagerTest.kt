@@ -1,14 +1,10 @@
 package com.misterio.curakid.core.common
 
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -33,12 +29,6 @@ class TokenManagerTest {
 
     @Before
     fun setup() {
-        mockkStatic(Log::class)
-        every { Log.d(any<String>(), any<String>()) } returns 0
-        every { Log.i(any<String>(), any<String>()) } returns 0
-        every { Log.e(any<String>(), any<String>()) } returns 0
-        every { Log.e(any<String>(), any<String>(), any<Throwable>()) } returns 0
-
         if (testFile.exists()) testFile.delete()
         dataStore = PreferenceDataStoreFactory.create(
             scope = testScope,
@@ -55,7 +45,6 @@ class TokenManagerTest {
     fun cleanup() {
         testScope.cancel()
         if (testFile.exists()) testFile.delete()
-        unmockkStatic(Log::class)
     }
 
     @Test

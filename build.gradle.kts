@@ -110,7 +110,12 @@ fun Project.jacocoExecutionData(leafProjects: List<Project>) = leafProjects.flat
 tasks.register<JacocoReport>("jacocoRootReport") {
     description = "Generates consolidated Jacoco code coverage report for debug build"
     val leafProjects = subprojects.filter { it.subprojects.isEmpty() }
-    dependsOn(leafProjects.map { "${it.path}:test" })
+    dependsOn(
+        leafProjects.map { subproject ->
+            val taskName = if (subproject.path == ":core:domain") "test" else "testDebugUnitTest"
+            "${subproject.path}:$taskName"
+        }
+    )
 
     reports {
         xml.required.set(true)

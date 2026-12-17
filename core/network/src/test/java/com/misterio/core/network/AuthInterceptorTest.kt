@@ -1,11 +1,9 @@
 package com.misterio.core.network
 
 import com.misterio.curakid.core.common.TokenManager
-import android.util.Log
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
 import io.mockk.verify
 import okhttp3.Interceptor
 import okhttp3.Request
@@ -24,13 +22,6 @@ class AuthInterceptorTest {
 
     @Before
     fun setup() {
-        mockkStatic(Log::class)
-        every { Log.d(any<String>(), any<String>()) } returns 0
-        every { Log.w(any<String>(), any<String>()) } returns 0
-        every { Log.e(any<String>(), any<String>()) } returns 0
-        every { Log.e(any<String>(), any<String>(), any<Throwable>()) } returns 0
-        every { Log.i(any<String>(), any<String>()) } returns 0
-
         authInterceptor = AuthInterceptor(tokenManager)
         every { chain.request() } returns request
         every { chain.proceed(any()) } returns response

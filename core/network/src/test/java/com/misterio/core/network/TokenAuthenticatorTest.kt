@@ -4,12 +4,10 @@ import com.misterio.core.network.api.AuthApi
 import com.misterio.core.network.dto.AuthResponse
 import com.misterio.core.network.dto.RefreshTokenRequest
 import com.misterio.curakid.core.common.TokenManager
-import android.util.Log
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -35,13 +33,6 @@ class TokenAuthenticatorTest {
 
     @Before
     fun setup() {
-        mockkStatic(Log::class)
-        every { Log.d(any<String>(), any<String>()) } returns 0
-        every { Log.w(any<String>(), any<String>()) } returns 0
-        every { Log.i(any<String>(), any<String>()) } returns 0
-        every { Log.e(any<String>(), any<String>()) } returns 0
-        every { Log.e(any<String>(), any<String>(), any<Throwable>()) } returns 0
-
         authenticator = TokenAuthenticator(tokenManager, authApi, testScope)
     }
 

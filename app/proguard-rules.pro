@@ -27,6 +27,9 @@
     public static int v(...);
     public static int d(...);
 }
+-assumenosideeffects class com.misterio.curakid.core.common.log.AppLogger {
+    public void d(...);
+}
 
 # Kotlinx Serialization
 -keepclassmembers class * {

@@ -25,6 +25,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.misterio.core.domain.util.suspendRunCatching
 import com.misterio.core.ui.theme.CurakidTheme
+import com.misterio.curakid.core.common.log.AppLogger
 import kotlinx.coroutines.launch
 
 
@@ -40,7 +41,7 @@ internal fun GoogleButton(
     OutlinedButton(
         onClick = {
             if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty()) {
-                println("Error: GOOGLE_WEB_CLIENT_ID is not set in local.properties")
+                AppLogger.e("GoogleButton", "GOOGLE_WEB_CLIENT_ID is not set in local.properties")
                 return@OutlinedButton
             }
 
@@ -74,7 +75,7 @@ internal fun GoogleButton(
                         onTokenReceived(idToken)
                     }
                 }.onFailure { e ->
-                    e.printStackTrace()
+                    AppLogger.e("GoogleButton", "Google sign-in failed", e)
                 }
             }
         },
