@@ -3,7 +3,12 @@ package com.misterio.curakid
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.misterio.curakid.core.common.log.AppLogger
+import com.misterio.curakid.logging.ReleaseTree
+import com.misterio.curakid.logging.TimberLogSink
 import dagger.hilt.android.HiltAndroidApp
+import timber.log.Timber
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -11,6 +16,17 @@ class CuraKidApplication : Application(), Configuration.Provider {
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
+
+    override fun onCreate() {
+        super.onCreate()
+        if (BuildConfig.DEBUG) {
+            Timber.plant(Timber.DebugTree())
+        } else {
+            val crashlytics = FirebaseCrashlytics.getInstance()
+            Timber.plant(ReleaseTree { throwable -> crashlytics.recordException(throwable) })
+        }
+        AppLogger.install(TimberLogSink())
+    }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
