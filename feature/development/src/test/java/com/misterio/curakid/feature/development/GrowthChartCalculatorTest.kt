@@ -85,4 +85,24 @@ class GrowthChartCalculatorTest {
         assertEquals(1, result.filteredChildPoints.size)
         assertTrue(result.filteredChildPoints.first().second.isFinite())
     }
+
+    @Test
+    fun `WeightForHeight chart skips measurements with negative height`() {
+        val measurements = listOf(
+            measurement(weight = 8.0, height = -10.0),
+            measurement(weight = 8.0, height = 75.0)
+        )
+
+        val result = GrowthChartCalculator.computeChartData(
+            child = child,
+            chartData = measurements,
+            norms = emptyList(),
+            chartType = GrowthChartType.WeightForHeight,
+            autoPeriodLabel = "0-12",
+            lifePeriods = listOf("0-12")
+        )
+
+        assertEquals(1, result.filteredChildPoints.size)
+        assertEquals(75.0, result.filteredChildPoints.first().first, 0.01)
+    }
 }

@@ -117,4 +117,47 @@ class EventRepositoryImplTest {
         assertTrue(result is SyncResult.TransientFailure)
         coVerify(exactly = 0) { eventDao.hardDeleteEvent(any()) }
     }
+
+    @Test
+    fun `syncPending hard-deletes pending delete on 204 success`() = runTest {
+        val pendingDelete = sampleEvent(isSynced = true, isDeleted = true)
+        coEvery { eventDao.getAllUnsyncedEvents() } returns emptyList()
+        coEvery { eventDao.getPendingDeleteEvents() } returns listOf(pendingDelete)
+        coEvery { eventApi.deleteEvent(pendingDelete.id) } returns Response.success(204, null as Unit?)
+
+        val result = repository.syncPending()
+
+        assertEquals(SyncResult.Success, result)
+        coVerify { eventDao.hardDeleteEvent(pendingDelete.id) }
+    }
+
+    @Test
+    fun `syncPending skips events whose child is unsynced`() = runTest {
+        val unsynced = sampleEvent(isSynced = false)
+        coEvery { eventDao.getAllUnsyncedEvents() } returns listOf(unsynced)
+        coEvery { eventDao.getPendingDeleteEvents() } returns emptyList()
+        coEvery { childDao.getChildById(childId) } returns syncedChild.copy(isSynced = false)
+
+        val result = repository.syncPending()
+
+        assertEquals(SyncResult.Success, result)
+        coVerify(exactly = 0) { eventApi.createEvents(any(), any()) }
+        coVerify(exactly = 0) { eventApi.updateEvent(any(), any(), any()) }
+    }
+
+    @Test
+    fun `syncPending routes VACCINE events directly to updateEvent`() = runTest {
+        val vaccineEvent = sampleEvent(isSynced = false).copy(type = EventType.VACCINE.name)
+        coEvery { eventDao.getAllUnsyncedEvents() } returns listOf(vaccineEvent)
+        coEvery { eventDao.getPendingDeleteEvents() } returns emptyList()
+        coEvery { childDao.getChildById(childId) } returns syncedChild
+        coEvery { eventApi.updateEvent(childId, vaccineEvent.id, any()) } returns Response.success(mockk(relaxed = true))
+
+        val result = repository.syncPending()
+
+        assertEquals(SyncResult.Success, result)
+        coVerify(exactly = 0) { eventApi.createEvents(any(), any()) }
+        coVerify { eventApi.updateEvent(childId, vaccineEvent.id, any()) }
+        coVerify { eventDao.markAsSynced(vaccineEvent.id) }
+    }
 }

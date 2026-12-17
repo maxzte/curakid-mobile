@@ -112,7 +112,7 @@ class ChatRepositoryImplTest {
     }
 
     @Test
-    fun `startChatStream emits chunks then closes`() = runTest {
+    fun `startChatStream emits metadata and chunks then closes`() = runTest {
         val listenerSlot = slot<EventSourceListener>()
         every { eventSourceFactory.newEventSource(any(), capture(listenerSlot)) } returns eventSource
 
@@ -122,40 +122,61 @@ class ChatRepositoryImplTest {
         }
 
         val listener = listenerSlot.captured
-        listener.onEvent(eventSource, id = "1", type = "chunk", data = "Hello ")
-        listener.onEvent(eventSource, id = "2", type = "chunk", data = "Seek care.")
+        listener.onEvent(
+            eventSource,
+            id = "1",
+            type = "metadata",
+            data = """{"urgencyLevel":"URGENT_RED_FLAG","intent":"SYMPTOM","statusMessage":"Checking","verifiedSources":["WHO"],"suggestedPrompts":["Next?"]}"""
+        )
+        listener.onEvent(eventSource, id = "2", type = "chunk", data = "Hello ")
+        listener.onEvent(eventSource, id = "3", type = "chunk", data = "Seek care.")
         listener.onClosed(eventSource)
         job.join()
 
-        assertEquals(2, collected.size)
-        assertEquals("Hello ", (collected[0] as ChatStreamEvent.Chunk).text)
-        assertEquals("Seek care.", (collected[1] as ChatStreamEvent.Chunk).text)
+        assertEquals(3, collected.size)
+        val meta = collected[0] as ChatStreamEvent.Metadata
+        assertEquals("URGENT_RED_FLAG", meta.urgencyLevel)
+        assertEquals("SYMPTOM", meta.intent)
+        assertEquals("Checking", meta.statusMessage)
+        assertEquals(listOf("WHO"), meta.verifiedSources)
+        assertEquals(listOf("Next?"), meta.suggestedPrompts)
+        assertEquals("Hello ", (collected[1] as ChatStreamEvent.Chunk).text)
+        assertEquals("Seek care.", (collected[2] as ChatStreamEvent.Chunk).text)
     }
 
     @Test
-    fun `startChatStream maps HTTP 401 failure to AuthenticationError`() = runTest {
-        val listenerSlot = slot<EventSourceListener>()
-        every { eventSourceFactory.newEventSource(any(), capture(listenerSlot)) } returns eventSource
+    fun `startChatStream maps HTTP 400 401 404 500 failures to DomainError`() = runTest {
+        val cases = listOf(
+            400 to DomainError.BadRequestError::class,
+            401 to DomainError.AuthenticationError::class,
+            404 to DomainError.NotFoundError::class,
+            500 to DomainError.ServerError::class
+        )
 
-        val httpResponse = okhttp3.Response.Builder()
-            .request(Request.Builder().url("https://example.com/chat").build())
-            .protocol(Protocol.HTTP_1_1)
-            .code(401)
-            .message("Unauthorized")
-            .build()
+        cases.forEach { (code, expectedClass) ->
+            val listenerSlot = slot<EventSourceListener>()
+            every { eventSourceFactory.newEventSource(any(), capture(listenerSlot)) } returns eventSource
 
-        var caughtError: Throwable? = null
-        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
-            try {
-                repository.startChatStream(UUID.randomUUID(), childId, "Hi").collect {}
-            } catch (e: Throwable) {
-                caughtError = e
+            val httpResponse = okhttp3.Response.Builder()
+                .request(Request.Builder().url("https://example.com/chat").build())
+                .protocol(Protocol.HTTP_1_1)
+                .code(code)
+                .message("HTTP $code")
+                .build()
+
+            var caughtError: Throwable? = null
+            val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+                try {
+                    repository.startChatStream(UUID.randomUUID(), childId, "Hi").collect {}
+                } catch (e: Throwable) {
+                    caughtError = e
+                }
             }
+
+            listenerSlot.captured.onFailure(eventSource, null, httpResponse)
+            job.join()
+
+            assertTrue("Expected $expectedClass for HTTP $code but got $caughtError", expectedClass.isInstance(caughtError))
         }
-
-        listenerSlot.captured.onFailure(eventSource, null, httpResponse)
-        job.join()
-
-        assertTrue(caughtError is DomainError.AuthenticationError)
     }
 }

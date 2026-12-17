@@ -1,6 +1,12 @@
 package com.misterio.core.data.repository
 
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.data.util.safeApiCall
 import com.misterio.core.database.dao.ChatDao
@@ -93,11 +99,11 @@ class ChatRepositoryImpl @Inject constructor(
         childId: UUID,
         text: String,
     ): Flow<ChatStreamEvent> = callbackFlow {
-        val json = JSONObject().apply {
+        val json = buildJsonObject {
             put("id", id.toString())
             put("childId", childId.toString())
             put("text", text)
-        }.toString().orEmpty()
+        }.toString()
         val requestBody = json.toRequestBody("application/json".toMediaType())
 
         val request = Request.Builder()
@@ -120,24 +126,16 @@ class ChatRepositoryImpl @Inject constructor(
             ) {
                 if (type == "metadata") {
                     try {
-                        val metaObj = JSONObject(data)
-                        val urgency = metaObj.optString("urgencyLevel", "ROUTINE")
-                        val intent = metaObj.optString("intent", "SYMPTOM_OR_ILLNESS")
-                        val status = metaObj.optString("statusMessage", "")
-                        val sourcesArr = metaObj.optJSONArray("verifiedSources")
-                        val sources = mutableListOf<String>()
-                        if (sourcesArr != null) {
-                            for (i in 0 until sourcesArr.length()) {
-                                sources.add(sourcesArr.getString(i))
-                            }
-                        }
-                        val promptsArr = metaObj.optJSONArray("suggestedPrompts")
-                        val prompts = mutableListOf<String>()
-                        if (promptsArr != null) {
-                            for (i in 0 until promptsArr.length()) {
-                                prompts.add(promptsArr.getString(i))
-                            }
-                        }
+                        val metaObj = Json.parseToJsonElement(data).jsonObject
+                        val urgency = metaObj["urgencyLevel"]?.jsonPrimitive?.contentOrNull ?: "ROUTINE"
+                        val intent = metaObj["intent"]?.jsonPrimitive?.contentOrNull ?: "SYMPTOM_OR_ILLNESS"
+                        val status = metaObj["statusMessage"]?.jsonPrimitive?.contentOrNull ?: ""
+                        val sources = metaObj["verifiedSources"]?.jsonArray
+                            ?.mapNotNull { it.jsonPrimitive.contentOrNull }
+                            ?: emptyList()
+                        val prompts = metaObj["suggestedPrompts"]?.jsonArray
+                            ?.mapNotNull { it.jsonPrimitive.contentOrNull }
+                            ?: emptyList()
                         trySend(
                             ChatStreamEvent.Metadata(
                                 urgencyLevel = urgency,

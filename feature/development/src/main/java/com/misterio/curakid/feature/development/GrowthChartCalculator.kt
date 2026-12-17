@@ -78,7 +78,7 @@ object GrowthChartCalculator {
             } ?: return@mapNotNull null
 
             val x = if (isWfh) {
-                m.height ?: return@mapNotNull null
+                m.height?.takeIf { it > 0.0 } ?: return@mapNotNull null
             } else {
                 val days = ChronoUnit.DAYS.between(child.effectiveBirthDate, m.date.toLocalDate()).toDouble()
                 (days - (period.start * 30.44)) / xUnitScale

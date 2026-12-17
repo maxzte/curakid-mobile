@@ -140,4 +140,52 @@ class MeasurementRepositoryImplTest {
         assertEquals(1, result.getOrNull()?.size)
         coVerify(exactly = 0) { measurementApi.getMeasurementNorms(any(), any()) }
     }
+
+    @Test
+    fun `getMeasurementNorms falls back to stale cache when network fails`() = runTest {
+        val cached = listOf(
+            ChartNormEntity(
+                chartType = ChartType.WFA.name,
+                gender = Gender.MALE.name,
+                x = 30.0,
+                p01 = 2.5,
+                p1 = 2.8,
+                p3 = 3.0,
+                p5 = 3.2,
+                p10 = 3.4,
+                p15 = 3.5,
+                p25 = 3.8,
+                p50 = 4.2,
+                p75 = 4.6,
+                p85 = 4.9,
+                p90 = 5.1,
+                p95 = 5.3,
+                p97 = 5.4,
+                p99 = 5.7,
+                p999 = 6.0
+            )
+        )
+        coEvery { chartNormDao.getNorms(ChartType.WFA.name, Gender.MALE.name) } returns cached
+        coEvery { appDataStore.getLastNormsSyncTime(ChartType.WFA.name, Gender.MALE.name) } returns 0L
+        coEvery { measurementApi.getMeasurementNorms(ChartType.WFA.name, Gender.MALE.name) } throws
+            UnknownHostException("offline")
+
+        val result = repository.getMeasurementNorms(ChartType.WFA, Gender.MALE)
+
+        assertTrue(result.isSuccess)
+        assertEquals(1, result.getOrNull()?.size)
+    }
+
+    @Test
+    fun `syncPending returns PermanentFailure on 403 Forbidden`() = runTest {
+        coEvery { measurementDao.getUnsyncedMeasurements() } returns listOf(unsyncedMeasurement)
+        coEvery { childDao.getChildById(childId) } returns syncedChild
+        val errBody = """{"message":"forbidden"}""".toResponseBody("application/json".toMediaType())
+        coEvery { measurementApi.addMeasurement(childId, any()) } returns Response.error(403, errBody)
+
+        val result = repository.syncPending()
+
+        assertTrue(result is SyncResult.PermanentFailure)
+        coVerify(exactly = 0) { measurementDao.insertMeasurement(any()) }
+    }
 }

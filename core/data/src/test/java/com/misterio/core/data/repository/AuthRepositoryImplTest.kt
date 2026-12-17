@@ -154,4 +154,44 @@ class AuthRepositoryImplTest {
         assertTrue(result.exceptionOrNull() is DomainError.ForbiddenError)
         coVerify { tokenManager.clearTokens() }
     }
+
+    @Test
+    fun `register uses legal document version and returns message on success`() = runTest {
+        coEvery { legalDocumentRepository.getLegalDocuments() } returns Result.success(
+            listOf(
+                com.misterio.core.domain.model.LegalDocument(
+                    type = com.misterio.core.domain.model.ConsentType.TERMS,
+                    version = "2.1.0",
+                    url = "https://example.com/terms",
+                    publishedAt = "2026-01-01"
+                )
+            )
+        )
+        coEvery { authApi.register(match { it.consent.consentVersion == "2.1.0" }) } returns
+            Response.success(com.misterio.core.network.dto.MessageResponse("Registered"))
+
+        val result = repository.register("a@b.com", "secret123", "Alex", true)
+
+        assertTrue(result.isSuccess)
+        assertEquals("Registered", result.getOrNull())
+    }
+
+    @Test
+    fun `deleteAccount clears full session on 200 success`() = runTest {
+        every { appDataStore.fcmToken } returns flowOf("fcm-2")
+        coEvery { notificationRepository.removeDeviceToken("fcm-2") } returns Result.success(Unit)
+        coEvery { userApi.deleteCurrentUser() } returns Response.success(204, null as Unit?)
+
+        val result = repository.deleteAccount()
+
+        assertTrue(result.isSuccess)
+        coVerify { notificationRepository.removeDeviceToken("fcm-2") }
+        coVerify { eventNotificationScheduler.cancelAllEvents() }
+        coVerify { workManager.cancelAllWork() }
+        coVerify { database.clearAllTables() }
+        coVerify { settingsManager.clear() }
+        coVerify { securityManager.clearPasscode() }
+        coVerify { appDataStore.clear() }
+        coVerify { tokenManager.clearTokens() }
+    }
 }
