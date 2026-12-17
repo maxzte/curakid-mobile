@@ -74,6 +74,40 @@ subprojects {
     }
 }
 
+val jacocoFileFilter = listOf(
+    "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*",
+    "**/*Test*.*", "android/**/*.*", "**/*Hilt*.*", "**/Hilt_*.*",
+    "**/*_Factory.*", "**/*_MembersInjector.*", "**/*_HiltModules*.*",
+    "**/*Module_*Factory.*", "**/*_Provide*Factory.*"
+)
+
+fun Project.jacocoDebugClasses(leafProjects: List<Project>) = leafProjects.map { subproject ->
+    val buildDir = subproject.layout.buildDirectory
+    fileTree(buildDir.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) { exclude(jacocoFileFilter) } +
+        fileTree(buildDir.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes")) { exclude(jacocoFileFilter) } +
+        fileTree(buildDir.dir("classes/kotlin/main")) { exclude(jacocoFileFilter) } +
+        fileTree(buildDir.dir("classes/java/main")) { exclude(jacocoFileFilter) }
+}
+
+fun Project.jacocoMainSources(leafProjects: List<Project>) = leafProjects.flatMap { subproject ->
+    listOf(
+        "${subproject.projectDir}/src/main/java",
+        "${subproject.projectDir}/src/main/kotlin"
+    )
+}
+
+fun Project.jacocoExecutionData(leafProjects: List<Project>) = leafProjects.flatMap { subproject ->
+    val buildDir = subproject.layout.buildDirectory
+    listOf(
+        fileTree(buildDir.dir("jacoco")) {
+            include("testDebugUnitTest.exec", "test.exec")
+        },
+        fileTree(buildDir.dir("outputs/unit_test_code_coverage")) {
+            include("debugUnitTest/testDebugUnitTest.exec", "debug/testDebugUnitTest.exec")
+        }
+    )
+}
+
 tasks.register<JacocoReport>("jacocoRootReport") {
     description = "Generates consolidated Jacoco code coverage report for debug build"
     val leafProjects = subprojects.filter { it.subprojects.isEmpty() }
@@ -84,53 +118,27 @@ tasks.register<JacocoReport>("jacocoRootReport") {
         html.required.set(true)
     }
 
-    val fileFilter = listOf(
-        "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*",
-        "**/*Test*.*", "android/**/*.*", "**/*Hilt*.*", "**/Hilt_*.*",
-        "**/*_Factory.*", "**/*_MembersInjector.*", "**/*_HiltModules*.*",
-        "**/*Module_*Factory.*", "**/*_Provide*Factory.*"
-    )
+    sourceDirectories.setFrom(files(jacocoMainSources(leafProjects)))
+    classDirectories.setFrom(files(jacocoDebugClasses(leafProjects)))
+    executionData.setFrom(files(jacocoExecutionData(leafProjects)))
+}
 
-    val debugClasses = leafProjects.map { subproject ->
-        val buildDir = subproject.layout.buildDirectory
+tasks.register<JacocoCoverageVerification>("jacocoRootVerification") {
+    description = "Verifies minimum consolidated Jacoco code coverage for debug build"
+    val leafProjects = subprojects.filter { it.subprojects.isEmpty() }
+    dependsOn("jacocoRootReport")
 
-        val androidClasses = fileTree(buildDir.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
-            exclude(fileFilter)
-        }
-        val androidJavaClasses = fileTree(buildDir.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes")) {
-            exclude(fileFilter)
-        }
-        val jvmKotlinClasses = fileTree(buildDir.dir("classes/kotlin/main")) {
-            exclude(fileFilter)
-        }
-        val jvmJavaClasses = fileTree(buildDir.dir("classes/java/main")) {
-            exclude(fileFilter)
-        }
+    sourceDirectories.setFrom(files(jacocoMainSources(leafProjects)))
+    classDirectories.setFrom(files(jacocoDebugClasses(leafProjects)))
+    executionData.setFrom(files(jacocoExecutionData(leafProjects)))
 
-        androidClasses + androidJavaClasses + jvmKotlinClasses + jvmJavaClasses
-    }
-
-    val mainSrc = leafProjects.flatMap { subproject ->
-        listOf(
-            "${subproject.projectDir}/src/main/java",
-            "${subproject.projectDir}/src/main/kotlin"
-        )
-    }
-
-    val executionDataFiles = leafProjects.map { subproject ->
-        fileTree(subproject.layout.buildDirectory) {
-            include(
-                "**/testDebugUnitTest.exec",
-                "**/jacoco/testDebugUnitTest.exec",
-                "**/jacoco/test.exec",
-                "**/outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec",
-                "**/outputs/unit_test_code_coverage/debug/testDebugUnitTest.exec",
-                "**/test.exec"
-            )
+    violationRules {
+        rule {
+            limit {
+                counter = "INSTRUCTION"
+                value = "COVEREDRATIO"
+                minimum = "0.15".toBigDecimal()
+            }
         }
     }
-
-    sourceDirectories.setFrom(files(mainSrc))
-    classDirectories.setFrom(files(debugClasses))
-    executionData.setFrom(files(executionDataFiles))
 }
