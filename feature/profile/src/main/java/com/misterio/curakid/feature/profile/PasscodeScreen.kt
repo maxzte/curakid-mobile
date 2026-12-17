@@ -102,7 +102,7 @@ fun PasscodeScreen(
         mode = mode,
         passcodeLength = uiState.passcode.length,
         isConfirming = uiState.isConfirming,
-        errorMessage = uiState.errorMessage,
+        errorMessage = uiState.errorMessage?.asString(),
         isBiometricAvailable = isBiometricAvailable,
         onDigitClick = viewModel::onDigitClick,
         onDeleteClick = viewModel::onDeleteClick,
@@ -294,7 +294,7 @@ fun Keypad(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Fingerprint,
-                                        contentDescription = "Biometric Unlock",
+                                        contentDescription = stringResource(R.string.content_desc_biometric_unlock),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(32.dp)
                                     )
@@ -307,7 +307,7 @@ fun Keypad(
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Backspace,
-                                        contentDescription = "Delete",
+                                        contentDescription = stringResource(R.string.content_desc_delete),
                                         tint = MaterialTheme.colorScheme.onBackground
                                     )
                                 }

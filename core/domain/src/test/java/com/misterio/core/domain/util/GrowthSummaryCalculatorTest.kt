@@ -79,7 +79,7 @@ class GrowthSummaryCalculatorTest {
 
         assertEquals("0.50", summary.zScoreText)
         assertEquals(ZScoreStatus.NORMAL, summary.zScoreStatus)
-        assertEquals("69‑й", summary.percentileText)
+        assertEquals(69, summary.percentile)
         assertEquals(GrowthTrend.UNKNOWN, summary.trend)
         assertNotNull(summary.lastMeasurement)
     }
@@ -166,6 +166,6 @@ class GrowthSummaryCalculatorTest {
             percentileExtractor = { it.wfaPercentile }
         )
 
-        assertEquals("50‑й", summary.percentileText)
+        assertEquals(50, summary.percentile)
     }
 }

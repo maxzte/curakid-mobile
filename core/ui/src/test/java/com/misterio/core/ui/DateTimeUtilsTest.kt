@@ -61,11 +61,11 @@ class DateTimeUtilsTest {
 
     @Test
     fun formatAgeDetailed_formatsVariousCombinations() {
-        assertEquals("0 дн", DateTimeUtils.formatAgeDetailed(0))
-        assertEquals("15 дн", DateTimeUtils.formatAgeDetailed(15))
-        assertEquals("1 міс 15 дн", DateTimeUtils.formatAgeDetailed(45))
-        assertEquals("2 міс", DateTimeUtils.formatAgeDetailed(2, 0))
-        assertEquals("2 міс 5 дн", DateTimeUtils.formatAgeDetailed(2, 5))
-        assertEquals("2 mo 5 d", DateTimeUtils.formatAgeDetailed(2, 5, monthsUnit = "mo", daysUnit = "d"))
+        assertEquals("0 d", DateTimeUtils.formatAgeDetailed(0))
+        assertEquals("15 d", DateTimeUtils.formatAgeDetailed(15))
+        assertEquals("1 mo 15 d", DateTimeUtils.formatAgeDetailed(45))
+        assertEquals("2 mo", DateTimeUtils.formatAgeDetailed(2, 0))
+        assertEquals("2 mo 5 d", DateTimeUtils.formatAgeDetailed(2, 5))
+        assertEquals("2 міс 5 дн", DateTimeUtils.formatAgeDetailed(2, 5, monthsUnit = "міс", daysUnit = "дн"))
     }
 }

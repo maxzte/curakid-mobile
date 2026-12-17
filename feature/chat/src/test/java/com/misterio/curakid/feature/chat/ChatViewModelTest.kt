@@ -116,6 +116,6 @@ class ChatViewModelTest {
 
         val messages = viewModel.messages.value
         assertTrue(messages.any { it.userText == "Test" })
-        assertTrue(messages.any { it.aiText.contains("Помилка") })
+        assertTrue(messages.any { it.aiText.contains(ChatViewModel.ERROR_PREFIX) })
     }
 }

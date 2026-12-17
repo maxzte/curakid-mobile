@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.misterio.core.domain.UiState
+import com.misterio.core.ui.util.asString
 import com.misterio.core.ui.components.CuraKidTextField
 
 @Composable
@@ -74,7 +75,7 @@ fun VerifyEmailContent(
             keyboardActions = KeyboardActions(
                 onDone = { onVerify(code) }
             ),
-            error = if (uiState is UiState.Error) uiState.errorMessage else null
+            error = (uiState as? UiState.Error)?.error?.asString()
         )
 
         Spacer(Modifier.height(24.dp))

@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -36,12 +37,16 @@ fun ChatScreen(
     val activeRedFlag by viewModel.activeRedFlag.collectAsStateWithLifecycle()
     val suggestedPrompts by viewModel.suggestedPrompts.collectAsStateWithLifecycle()
 
+    val effectivePrompts = suggestedPrompts.ifEmpty {
+        stringArrayResource(R.array.chat_starter_prompts).toList()
+    }
+
     ChatContent(
         messages = messages,
         isLoading = isLoading,
         streamingStatusText = streamingStatusText,
         activeRedFlag = activeRedFlag,
-        suggestedPrompts = suggestedPrompts,
+        suggestedPrompts = effectivePrompts,
         onSendMessage = viewModel::sendMessage,
         onBack = onBack
     )

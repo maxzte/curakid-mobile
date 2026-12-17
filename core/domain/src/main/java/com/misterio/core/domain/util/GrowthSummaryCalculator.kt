@@ -26,7 +26,7 @@ enum class ZScoreStatus {
 data class GrowthSummary(
     val zScoreText: String,
     val zScoreStatus: ZScoreStatus,
-    val percentileText: String,
+    val percentile: Int?,
     val trend: GrowthTrend,
     val lastMeasurement: Measurement?
 )
@@ -60,7 +60,7 @@ object GrowthSummaryCalculator {
 
         var zScoreText = "—"
         var zScoreStatus = ZScoreStatus.UNKNOWN
-        var percentileText = "—"
+        var percentile: Int? = null
 
         if (child != null && last != null) {
             val zValue = zScoreExtractor(last)
@@ -77,7 +77,7 @@ object GrowthSummaryCalculator {
             }
 
             if (pValue != null) {
-                percentileText = "${pValue.roundToInt()}‑й"
+                percentile = pValue.roundToInt()
             } else if (norms.isNotEmpty()) {
                 val x = if (isWeightForHeight) {
                     last.height ?: 0.0
@@ -90,7 +90,7 @@ object GrowthSummaryCalculator {
                     val nearest = norms.minByOrNull { abs(it.x - x) }
                     if (nearest != null) {
                         val pct = interpolatePercentile(value, nearest)
-                        percentileText = "${pct.toInt()}‑й"
+                        percentile = pct.toInt()
                     }
                 }
             }
@@ -113,7 +113,7 @@ object GrowthSummaryCalculator {
         return GrowthSummary(
             zScoreText = zScoreText,
             zScoreStatus = zScoreStatus,
-            percentileText = percentileText,
+            percentile = percentile,
             trend = trend,
             lastMeasurement = last
         )

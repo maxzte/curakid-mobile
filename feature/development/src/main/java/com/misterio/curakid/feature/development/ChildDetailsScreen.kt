@@ -361,7 +361,7 @@ private fun ScreenContent(
                 exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()
             ) {
                 AiReportCard(
-                    title = "Аналіз останнього заміру",
+                    title = stringResource(R.string.analysis_last_measurement),
                     reportText = lastReport?.text.orEmpty(),
                     recommendations = lastReport?.recommendations.orEmpty(),
                     isLoading = reportLoading

@@ -33,6 +33,7 @@ import com.misterio.core.domain.model.LifePeriod
 import com.misterio.core.ui.LocalScaffoldController
 import com.misterio.core.ui.TrackFab
 import com.misterio.core.ui.components.AiReportCard
+import com.misterio.core.ui.util.toMessageRes
 import com.misterio.core.ui.components.CuraKidButton
 import com.misterio.core.ui.components.CuraKidPullToRefreshBox
 import com.misterio.core.ui.components.ErrorView
@@ -54,14 +55,15 @@ fun DevelopmentScreen(
     val scaffoldController = LocalScaffoldController.current
     val snackbarHostState = scaffoldController.snackbarHostState
 
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(uiState.error) {
         uiState.error?.let { error ->
             if (uiState.showEarlyTransitionDialog) return@let
 
             if (uiState.lifePeriods.isNotEmpty()) {
                 val result = snackbarHostState.showSnackbar(
-                    message = error.message ?: "Виникла помилка",
-                    actionLabel = "Повторити",
+                    message = context.getString(error.toMessageRes()),
+                    actionLabel = context.getString(com.misterio.core.ui.R.string.action_retry),
                     duration = SnackbarDuration.Long
                 )
                 if (result == SnackbarResult.ActionPerformed) {
@@ -188,8 +190,8 @@ private fun DevelopmentContent(
 
             if (report != null || isPolling) {
                 AiReportCard(
-                    title = "Аналіз періоду розвитку",
-                    reportText = report?.reportText ?: "ШІ аналізує відповіді та готує звіт...",
+                    title = stringResource(R.string.analysis_period_dev),
+                    reportText = report?.reportText ?: stringResource(R.string.dev_analyzing_report),
                     recommendations = report?.recommendations ?: "",
                     isLoading = isPolling
                 )
@@ -205,7 +207,11 @@ private fun DevelopmentContent(
                     CuraKidButton(
                         onClick = onCompletePeriod,
                         modifier = Modifier.fillMaxWidth(),
-                        text = if (readiness != null) "Завершити (${readiness.completionPercent}%)" else "Завершити період",
+                        text = if (readiness != null) {
+                            stringResource(R.string.dev_complete_percent, readiness.completionPercent)
+                        } else {
+                            stringResource(R.string.dev_complete_period)
+                        },
                         loading = uiState.isLoading,
                         containerColor = if (isMinMet) CurakidTheme.colors.primary else CurakidTheme.colors.surfaceContainerHigh
                     )

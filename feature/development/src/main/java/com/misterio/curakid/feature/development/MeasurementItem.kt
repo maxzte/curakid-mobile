@@ -53,25 +53,27 @@ fun MeasurementItem(measurement: Measurement) {
                     style = MaterialTheme.typography.bodySmall.copy(color = CurakidTheme.colors.onSurfaceVariant)
                 )
 
+                val unitKg = stringResource(R.string.unit_kg)
+                val unitCm = stringResource(R.string.unit_cm)
                 Row(
                     modifier = Modifier.padding(top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     if (measurement.weight != null) {
                         MeasurementValue(
-                            value = "%.1f kg".format(measurement.weight),
+                            value = "%.1f %s".format(measurement.weight, unitKg),
                             label = stringResource(R.string.weight)
                         )
                     }
                     if (measurement.height != null) {
                         MeasurementValue(
-                            value = "%.1f cm".format(measurement.height),
+                            value = "%.1f %s".format(measurement.height, unitCm),
                             label = stringResource(R.string.height)
                         )
                     }
                     if (measurement.headCirc != null) {
                         MeasurementValue(
-                            value = "%.1f cm".format(measurement.headCirc),
+                            value = "%.1f %s".format(measurement.headCirc, unitCm),
                             label = stringResource(R.string.head_circumference)
                         )
                     }

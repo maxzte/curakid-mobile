@@ -94,7 +94,7 @@ fun ProfileContent(
                     IconButton(onClick = onSettingsOpen) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "settings icon"
+                            contentDescription = stringResource(R.string.content_desc_settings)
                         )
                     }
                 }

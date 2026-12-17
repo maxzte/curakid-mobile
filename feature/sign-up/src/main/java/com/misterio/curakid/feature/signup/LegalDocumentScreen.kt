@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.halilibo.richtext.commonmark.Markdown
 import com.halilibo.richtext.ui.BasicRichText
 import com.misterio.core.domain.UiState
+import com.misterio.core.ui.util.asString
 import com.misterio.core.ui.components.LoadingScreen
 import com.misterio.core.ui.theme.CurakidTheme
 
@@ -96,7 +97,7 @@ fun LegalDocumentContent(
                 }
                 is UiState.Error -> {
                     Text(
-                        text = stringResource(R.string.legal_document_error_prefix, state.errorMessage),
+                        text = stringResource(R.string.legal_document_error_prefix, state.error.asString()),
                         modifier = Modifier.align(Alignment.Center),
                         color = MaterialTheme.colorScheme.error
                     )

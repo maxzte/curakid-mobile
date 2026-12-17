@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -70,7 +71,7 @@ fun QuizCard(
                     )
                 }
                 Text(
-                    text = category.label,
+                    text = stringResource(category.labelRes),
                     style = CurakidTheme.typography.labelMedium.copy(color = CurakidTheme.colors.onSurfaceVariant)
                 )
             }
@@ -187,19 +188,19 @@ fun AnswerBadge(optionValue: Double, modifier: Modifier = Modifier) {
             CurakidTheme.colors.secondaryContainer,
             CurakidTheme.colors.secondary,
             Icons.Default.Check,
-            "Виконує"
+            stringResource(R.string.answer_yes)
         )
         50.0 -> AnswerBadgeData(
             CurakidTheme.colors.tertiaryContainer,
             CurakidTheme.colors.tertiary,
             Icons.Default.Remove,
-            "Частково"
+            stringResource(R.string.answer_partial)
         )
         0.0 -> AnswerBadgeData(
             CurakidTheme.colors.errorContainer,
             CurakidTheme.colors.error,
             Icons.Default.Close,
-            "Не виконує"
+            stringResource(R.string.answer_no)
         )
         else -> AnswerBadgeData(
             CurakidTheme.colors.primaryContainer,

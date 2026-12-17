@@ -1,5 +1,6 @@
 package com.misterio.curakid.feature.development
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Check
@@ -14,37 +15,37 @@ import com.misterio.core.domain.model.Question
 import com.misterio.core.ui.theme.CurakidTheme
 
 enum class MilestoneCategory(
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val getIconBg: @Composable () -> Color,
     val getIconTint: @Composable () -> Color
 ) {
     MOTOR(
-        label = "Моторика",
+        labelRes = R.string.milestone_motor,
         getIconBg = { CurakidTheme.colors.primaryContainer },
         getIconTint = { CurakidTheme.colors.primary }
     ),
     SPEECH(
-        label = "Мовлення",
+        labelRes = R.string.milestone_speech,
         getIconBg = { CurakidTheme.colors.tertiaryContainer },
         getIconTint = { CurakidTheme.colors.tertiary }
     ),
     COGNITION(
-        label = "Когніція",
+        labelRes = R.string.milestone_cognition,
         getIconBg = { CurakidTheme.colors.secondaryContainer },
         getIconTint = { CurakidTheme.colors.secondary }
     ),
     SOCIAL(
-        label = "Соціальний",
+        labelRes = R.string.milestone_social,
         getIconBg = { CurakidTheme.colors.tertiaryContainer },
         getIconTint = { CurakidTheme.colors.tertiary }
     ),
     SENSORY(
-        label = "Сенсорика",
+        labelRes = R.string.milestone_sensory,
         getIconBg = { CurakidTheme.colors.errorContainer },
         getIconTint = { CurakidTheme.colors.error }
     ),
     SELF_CARE(
-        label = "Самообслуговування",
+        labelRes = R.string.milestone_self_care,
         getIconBg = { CurakidTheme.colors.secondaryContainer },
         getIconTint = { CurakidTheme.colors.secondary }
     );

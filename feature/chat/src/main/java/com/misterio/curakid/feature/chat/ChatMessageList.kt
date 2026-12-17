@@ -72,7 +72,7 @@ fun ScrollToBottomFAB(
         ) {
             Icon(
                 imageVector = Icons.Default.ArrowDownward,
-                contentDescription = "Scroll to bottom",
+                contentDescription = stringResource(R.string.chat_scroll_to_bottom),
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -168,7 +168,10 @@ fun MessageList(
 
         if (isLoading && reversedMessages.firstOrNull()?.userText.orEmpty().isNotEmpty()) {
             item(key = "typing_indicator") {
-                TypingIndicatorBubble(statusText = streamingStatusText)
+                TypingIndicatorBubble(
+                    statusText = streamingStatusText?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.chat_analyzing_status)
+                )
             }
         }
 
@@ -308,7 +311,17 @@ fun MessageBubble(
                 if (isUser) {
                     Text(text = message.userText)
                 } else {
-                    Text(text = message.aiText)
+                    val displayText = when {
+                        message.aiText == ChatViewModel.ERROR_DEFAULT_MARKER ->
+                            stringResource(R.string.chat_error_default)
+                        message.aiText.startsWith(ChatViewModel.ERROR_PREFIX) ->
+                            stringResource(R.string.chat_error_prefix, message.aiText.removePrefix(ChatViewModel.ERROR_PREFIX))
+                        message.aiText.endsWith(ChatViewModel.ERROR_INLINE_MARKER) ->
+                            message.aiText.removeSuffix(ChatViewModel.ERROR_INLINE_MARKER) +
+                                stringResource(R.string.chat_error_default)
+                        else -> message.aiText
+                    }
+                    Text(text = displayText)
                 }
             }
         }

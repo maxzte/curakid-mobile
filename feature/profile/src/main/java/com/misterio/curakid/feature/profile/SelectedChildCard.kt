@@ -61,7 +61,7 @@ fun SelectedChildCard(
     }
     val focusRequester = remember { FocusRequester() }
 
-    val birthDateString = remember(child.birthDate) { child.birthDate.toMediumDate() }
+    val birthDateString = child.birthDate.toMediumDate()
     val bornPrefix = stringResource(R.string.born_prefix)
 
     Card(

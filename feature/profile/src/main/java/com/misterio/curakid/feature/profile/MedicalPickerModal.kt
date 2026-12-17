@@ -226,7 +226,7 @@ fun MedicalPickerModal(
                     .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
                 Text(
-                    "Або введіть власне:",
+                    stringResource(R.string.medical_picker_custom_prompt),
                     fontSize = 12.sp,
                     color = CurakidTheme.colors.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 6.dp)
@@ -261,7 +261,7 @@ fun MedicalPickerModal(
                     ) {
                         Icon(
                             Icons.Default.Add,
-                            contentDescription = "Додати",
+                            contentDescription = stringResource(R.string.medical_picker_add_cd),
                             tint = Color.White
                         )
                     }
@@ -277,7 +277,7 @@ fun MedicalPickerModal(
                 colors = ButtonDefaults.buttonColors(containerColor = CurakidTheme.colors.primary)
             ) {
                 Text(
-                    "Зберегти (${localSelected.size})",
+                    stringResource(R.string.medical_picker_save_count, localSelected.size),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(vertical = 4.dp)

@@ -121,12 +121,8 @@ class ChatViewModel(
                         chatRepository.syncChatHistory(selectedChild.id)
                     }
                     _isLoading.value = false
-                    // Initial age-tailored starter prompts
-                    _suggestedPrompts.value = listOf(
-                        "Як оцінити розвиток за нормами ВООЗ?",
-                        "Які поради щодо режиму дня та сну?",
-                        "Коли вводити нові продукти в раціон?"
-                    )
+                    // Starter prompts are provided by localized string-array in UI when empty
+                    _suggestedPrompts.value = emptyList()
                 }
         }
 
@@ -178,7 +174,7 @@ class ChatViewModel(
             _messages.update { it + userMessage.toUiModel() }
 
             _isLoading.value = true
-            _streamingStatusText.value = "Аналізую звернення через System 1..."
+            _streamingStatusText.value = ""
             _activeRedFlag.value = false
 
             val messageId = UUID.randomUUID()
@@ -292,7 +288,7 @@ class ChatViewModel(
                         it + ChatMessage(
                             id = messageId,
                             childId = childId,
-                            aiText = "Помилка: ${e.message ?: "Не вдалося отримати відповідь"}",
+                            aiText = e.message?.let { "$ERROR_PREFIX$it" } ?: ERROR_DEFAULT_MARKER,
                             userText = "",
                             isStreaming = false,
                             createdAt = now,
@@ -303,7 +299,7 @@ class ChatViewModel(
                 } else {
                     _messages.update { list ->
                         list.map { msg ->
-                            if (msg.id == messageId) msg.copy(aiText = "$fullText\n[Помилка]") else msg
+                            if (msg.id == messageId) msg.copy(aiText = "$fullText\n$ERROR_INLINE_MARKER") else msg
                         }
                     }
                 }
@@ -311,8 +307,10 @@ class ChatViewModel(
         }
     }
 
-    private companion object {
+    companion object {
         private const val TAG = "ChatVM"
+        const val ERROR_PREFIX = "__CHAT_ERROR__:"
+        const val ERROR_DEFAULT_MARKER = "__CHAT_ERROR_DEFAULT__"
+        const val ERROR_INLINE_MARKER = "__CHAT_ERROR_INLINE__"
     }
-
 }

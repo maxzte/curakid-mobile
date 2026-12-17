@@ -11,4 +11,11 @@
     <string name="chat_urgency_emergency_alert">Warning: symptoms detected that require urgent medical evaluation or emergency care!</string>
     <string name="chat_urgency_red_flag_alert">Red flag: symptoms require medical evaluation!</string>
     <string name="chat_clinical_sources_title">WHO/MoH clinical sources:</string>
+    <string name="chat_analyzing_status">Checking WHO clinical protocols...</string>
+    <string name="chat_scroll_to_bottom">Scroll to bottom</string>
+    <string-array name="chat_starter_prompts">
+        <item>How to evaluate development using WHO standards?</item>
+        <item>What are the tips for daily routine and sleep?</item>
+        <item>When should new foods be introduced?</item>
+    </string-array>
 </resources>

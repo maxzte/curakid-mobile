@@ -1,9 +1,11 @@
 package com.misterio.curakid.feature.development
 
-enum class GrowthChartType(val label: String) {
-    WeightForAge("Weight"),
-    HeightForAge("Height"),
-    WeightForHeight("W-for-H"),
-    BMI("BMI"),
-    HeadCircumference("Head")
+import androidx.annotation.StringRes
+
+enum class GrowthChartType(@param:StringRes val labelRes: Int) {
+    WeightForAge(R.string.chart_type_weight),
+    HeightForAge(R.string.chart_type_height),
+    WeightForHeight(R.string.chart_type_wfh),
+    BMI(R.string.chart_type_bmi),
+    HeadCircumference(R.string.chart_type_head)
 }

@@ -133,7 +133,7 @@ fun AddMeasurementBottomSheet(
         ) {
             MeasurementInputSection(
                 title = stringResource(R.string.child_weight, child.name),
-                unit = "kg",
+                unit = stringResource(R.string.unit_kg),
                 wholeValue = weightWhole,
                 onWholeChange = { weightWhole = it },
                 decimalValue = weightDecimal,
@@ -146,7 +146,7 @@ fun AddMeasurementBottomSheet(
 
             MeasurementInputSection(
                 title = stringResource(R.string.child_height, child.name),
-                unit = "cm",
+                unit = stringResource(R.string.unit_cm),
                 wholeValue = heightWhole,
                 onWholeChange = { heightWhole = it },
                 decimalValue = heightDecimal,
@@ -229,7 +229,7 @@ fun AddHeadCircBottomSheet(
         ) {
             MeasurementInputSection(
                 title = stringResource(R.string.child_head_circ, childName),
-                unit = "cm",
+                unit = stringResource(R.string.unit_cm),
                 wholeValue = headCircWhole,
                 onWholeChange = { headCircWhole = it },
                 decimalValue = headCircDecimal,

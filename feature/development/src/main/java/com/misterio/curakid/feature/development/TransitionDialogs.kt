@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.misterio.core.domain.model.PeriodReadiness
@@ -35,22 +36,22 @@ fun AgeTransitionDialog(
     CuraKidAlertDialog(
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
-        title = "Новий етап!",
-        confirmButtonText = "Завершити",
-        dismissButtonText = "Дозаповнити",
+        title = stringResource(R.string.transition_new_stage_title),
+        confirmButtonText = stringResource(R.string.transition_complete),
+        dismissButtonText = stringResource(R.string.transition_fill_more),
         confirmButtonColor = CurakidTheme.colors.primary
     ) {
         if (readiness != null) {
             TransitionReadinessContent(
                 readiness = readiness,
-                message = if (readiness.isReady)
-                    "Ваша дитина вже на новому етапі розвитку! Бажаєте завершити поточний період та отримати звіт?"
-                else
-                    "Ваша дитина вже на новому етапі, але даних за минулий період ще недостатньо для точного аналізу."
+                message = stringResource(
+                    if (readiness.isReady) R.string.transition_new_stage_desc
+                    else R.string.transition_new_stage_insufficient
+                )
             )
         } else {
             Text(
-                text = "Ваша дитина вже на новому етапі розвитку! Бажаєте завершити поточний період та отримати звіт?",
+                text = stringResource(R.string.transition_new_stage_desc),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -67,18 +68,22 @@ fun EarlyTransitionDialog(
     val hasAgeRestriction = readiness?.reasons?.any { it.contains("занадто мала") } ?: false
     val hasUnclosedPreceding = readiness?.reasons?.any { it.contains("ще не завершено") } ?: false
 
-    val title = when {
-        canTransitionEarly -> "Ранній перехід"
-        hasAgeRestriction || hasUnclosedPreceding -> "Перехід недоступний"
-        else -> "Недостатньо даних"
-    }
+    val title = stringResource(
+        when {
+            canTransitionEarly -> R.string.transition_early_title
+            hasAgeRestriction || hasUnclosedPreceding -> R.string.transition_unavailable_title
+            else -> R.string.transition_insufficient_title
+        }
+    )
 
     CuraKidAlertDialog(
         onDismissRequest = onDismiss,
         onConfirm = { if (canTransitionEarly) onConfirm() else onDismiss() },
         title = title,
-        confirmButtonText = if (canTransitionEarly) "Так, продовжити" else "Зрозуміло",
-        dismissButtonText = if (canTransitionEarly) "Скасувати" else "",
+        confirmButtonText = stringResource(
+            if (canTransitionEarly) R.string.transition_yes_continue else R.string.transition_understood
+        ),
+        dismissButtonText = if (canTransitionEarly) stringResource(R.string.transition_cancel) else "",
         confirmButtonColor = CurakidTheme.colors.primary
     ) {
         if (readiness != null) {
@@ -87,9 +92,9 @@ fun EarlyTransitionDialog(
 
             val message = when {
                 unclosedReason != null -> unclosedReason
-                ageReason != null -> "$ageReason Перехід на цей етап можливий після досягнення відповідного віку."
-                canTransitionEarly -> "Ви ще не досягли необхідного віку або не відповіли на всі питання. Бажаєте продовжити?"
-                else -> "Даних ще занадто мало для проведення аналізу. Будь ласка, дайте відповіді на більше запитань, щоб отримати звіт."
+                ageReason != null -> stringResource(R.string.transition_age_suffix, ageReason)
+                canTransitionEarly -> stringResource(R.string.transition_early_stage_desc)
+                else -> stringResource(R.string.transition_insufficient_desc)
             }
 
             TransitionReadinessContent(
@@ -98,7 +103,7 @@ fun EarlyTransitionDialog(
             )
         } else {
             Text(
-                text = "Ви ще не досягли необхідного віку або не відповіли на всі питання. Бажаєте продовжити?",
+                text = stringResource(R.string.transition_early_stage_desc),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -127,7 +132,7 @@ fun TransitionReadinessContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Загальний прогрес",
+                    text = stringResource(R.string.transition_overall_progress),
                     style = CurakidTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
@@ -178,7 +183,7 @@ fun TransitionReadinessContent(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = category.label,
+                            text = stringResource(category.labelRes),
                             style = CurakidTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                         )
                         LinearProgressIndicator(

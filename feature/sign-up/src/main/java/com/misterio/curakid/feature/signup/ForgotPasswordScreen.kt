@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.misterio.core.domain.UiState
+import com.misterio.core.ui.util.asString
 import com.misterio.core.ui.components.CuraKidTextField
 import com.misterio.core.ui.theme.CurakidTheme
 
@@ -78,7 +79,7 @@ fun ForgotPasswordContent(
                     keyboardActions = KeyboardActions(
                         onDone = { onRequestReset(email) }
                     ),
-                    error = (uiState as? UiState.Error)?.errorMessage
+                    error = (uiState as? UiState.Error)?.error?.asString()
                 )
 
                 Spacer(Modifier.height(24.dp))
@@ -100,7 +101,7 @@ fun ForgotPasswordContent(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next
                     ),
-                    error = (uiState as? UiState.Error)?.errorMessage
+                    error = (uiState as? UiState.Error)?.error?.asString()
                 )
 
                 Spacer(Modifier.height(16.dp))

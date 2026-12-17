@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,13 +50,15 @@ internal fun TopSummaryRow(
         isWeightForHeight = selectedChartType == GrowthChartType.WeightForHeight
     )
 
-    val zScoreStatusText = when (summary.zScoreStatus) {
-        ZScoreStatus.NORMAL -> "Норма"
-        ZScoreStatus.ABOVE_NORMAL -> "Вище норми"
-        ZScoreStatus.MODERATE_DEFICIT -> "Помірний дефіцит"
-        ZScoreStatus.SIGNIFICANT_DEVIATION -> "Значне відхилення"
-        ZScoreStatus.UNKNOWN -> "Статус"
-    }
+    val zScoreStatusText = stringResource(
+        when (summary.zScoreStatus) {
+            ZScoreStatus.NORMAL -> R.string.zscore_normal
+            ZScoreStatus.ABOVE_NORMAL -> R.string.zscore_above_normal
+            ZScoreStatus.MODERATE_DEFICIT -> R.string.zscore_moderate_deficit
+            ZScoreStatus.SIGNIFICANT_DEVIATION -> R.string.zscore_significant_deviation
+            ZScoreStatus.UNKNOWN -> R.string.zscore_unknown
+        }
+    )
 
     val zScoreColor = when (summary.zScoreStatus) {
         ZScoreStatus.NORMAL -> CurakidTheme.colors.tertiary
@@ -65,11 +68,13 @@ internal fun TopSummaryRow(
     }
 
     val (trendText, trendIcon, trendIconColor) = when (summary.trend) {
-        GrowthTrend.STABLE -> Triple("Стабільно", Icons.AutoMirrored.Filled.TrendingFlat, Color.Gray)
-        GrowthTrend.INCREASING -> Triple("Зростає", Icons.AutoMirrored.Filled.TrendingUp, CurakidTheme.colors.tertiary)
-        GrowthTrend.DECREASING -> Triple("Знижується", Icons.AutoMirrored.Filled.TrendingDown, CurakidTheme.colors.error)
+        GrowthTrend.STABLE -> Triple(stringResource(R.string.trend_stable), Icons.AutoMirrored.Filled.TrendingFlat, Color.Gray)
+        GrowthTrend.INCREASING -> Triple(stringResource(R.string.trend_increasing), Icons.AutoMirrored.Filled.TrendingUp, CurakidTheme.colors.tertiary)
+        GrowthTrend.DECREASING -> Triple(stringResource(R.string.trend_decreasing), Icons.AutoMirrored.Filled.TrendingDown, CurakidTheme.colors.error)
         GrowthTrend.UNKNOWN -> Triple("—", null, Color.Gray)
     }
+
+    val percentileValue = summary.percentile?.let { stringResource(R.string.percentile_ordinal, it) } ?: "—"
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -77,23 +82,23 @@ internal fun TopSummaryRow(
     ) {
         TopStatCard(
             modifier = Modifier.weight(1f),
-            title = "Останній Z‑score",
+            title = stringResource(R.string.summary_last_zscore),
             value = summary.zScoreText,
             subtitle = zScoreStatusText,
             tint = zScoreColor
         )
         TopStatCard(
             modifier = Modifier.weight(1f),
-            title = "Перцентиль",
-            value = summary.percentileText,
-            subtitle = "з 100 дітей",
+            title = stringResource(R.string.summary_percentile),
+            value = percentileValue,
+            subtitle = stringResource(R.string.summary_percentile_subtitle),
             tint = CurakidTheme.colors.primary
         )
         TopStatCard(
             modifier = Modifier.weight(1f),
-            title = "Тренд",
+            title = stringResource(R.string.summary_trend),
             value = trendText,
-            subtitle = "Порівняно",
+            subtitle = stringResource(R.string.summary_trend_subtitle),
             tint = trendIconColor,
             icon = trendIcon
         )

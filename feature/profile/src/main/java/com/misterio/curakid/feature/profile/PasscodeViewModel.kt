@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.misterio.core.domain.usecase.ClearPasscodeUseCase
 import com.misterio.core.domain.usecase.SavePasscodeUseCase
 import com.misterio.core.domain.usecase.VerifyPasscodeUseCase
+import com.misterio.core.ui.util.UiText
 import com.misterio.curakid.core.common.PasscodeMode
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -23,7 +24,7 @@ data class PasscodeUiState(
     val passcode: String = "",
     val confirmPasscode: String = "",
     val isConfirming: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val isLockedOut: Boolean = false,
     val lockoutSecondsRemaining: Int = 0,
     val failedAttempts: Int = 0
@@ -90,7 +91,7 @@ class PasscodeViewModel @AssistedInject constructor(
                             savePasscodeUseCase(entered)
                             _events.send(PasscodeEvent.Success)
                         } else {
-                            _uiState.update { it.copy(errorMessage = "Коди не збігаються") }
+                            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.passcode_mismatch)) }
                             delay(1000.milliseconds)
                             _uiState.update { it.copy(passcode = "", confirmPasscode = "", isConfirming = false, errorMessage = null) }
                         }
@@ -106,7 +107,7 @@ class PasscodeViewModel @AssistedInject constructor(
                         if (newAttempts >= 5) {
                             triggerLockout(30)
                         } else {
-                            _uiState.update { it.copy(failedAttempts = newAttempts, errorMessage = "Неправильний ПІН-код") }
+                            _uiState.update { it.copy(failedAttempts = newAttempts, errorMessage = UiText.StringResource(R.string.passcode_incorrect)) }
                             delay(1000.milliseconds)
                             _uiState.update { it.copy(passcode = "", errorMessage = null) }
                         }
@@ -122,7 +123,7 @@ class PasscodeViewModel @AssistedInject constructor(
                         if (newAttempts >= 5) {
                             triggerLockout(30)
                         } else {
-                            _uiState.update { it.copy(failedAttempts = newAttempts, errorMessage = "Неправильний ПІН-код") }
+                            _uiState.update { it.copy(failedAttempts = newAttempts, errorMessage = UiText.StringResource(R.string.passcode_incorrect)) }
                             delay(1000.milliseconds)
                             _uiState.update { it.copy(passcode = "", errorMessage = null) }
                         }
@@ -139,7 +140,7 @@ class PasscodeViewModel @AssistedInject constructor(
                     isLockedOut = true,
                     lockoutSecondsRemaining = seconds,
                     passcode = "",
-                    errorMessage = "Забагато спроб. Спробуйте через $seconds с"
+                    errorMessage = UiText.StringResource(R.string.passcode_lockout_seconds, seconds)
                 )
             }
             for (sec in seconds downTo 1) {

@@ -93,4 +93,12 @@
     <string name="gender_male">Boy</string>
     <string name="gender_female">Girl</string>
     <string name="add_child_gestational_weeks_error">Enter a valid week (20-37)</string>
+    <string name="medical_picker_custom_prompt">Or enter custom:</string>
+    <string name="medical_picker_add_cd">Add</string>
+    <string name="medical_picker_save_count">Save (%1$d)</string>
+    <string name="passcode_lockout_seconds">Too many attempts. Try again in %1$d s</string>
+    <string name="content_desc_biometric_unlock">Biometric Unlock</string>
+    <string name="content_desc_delete">Delete</string>
+    <string name="content_desc_calendar">Calendar</string>
+    <string name="content_desc_settings">Settings</string>
 </resources>

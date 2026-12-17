@@ -191,7 +191,7 @@ fun AddChildContent(
             trailingContent = {
                 Icon(
                     imageVector = Icons.Default.CalendarMonth,
-                    contentDescription = "Calendar"
+                    contentDescription = stringResource(R.string.content_desc_calendar)
                 )
             },
             modifier = Modifier

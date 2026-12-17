@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.misterio.core.ui.theme.CurakidTheme
@@ -48,7 +49,9 @@ fun PeriodSummaryCard(
             ) {
                 Icon(icon, null, tint = titleColor, modifier = Modifier.size(20.dp))
                 Text(
-                    text = if (hasIssues) "Зверніть увагу" else "Чудово!",
+                    text = stringResource(
+                        if (hasIssues) R.string.summary_attention_title else R.string.summary_great_title
+                    ),
                     style = CurakidTheme.typography.bodyMedium.copy(color = titleColor)
                 )
             }
@@ -60,29 +63,28 @@ fun PeriodSummaryCard(
             ) {
                 SummaryStatChip(
                     count = summary.answeredYes,
-                    label = "Виконує",
+                    label = stringResource(R.string.answer_yes),
                     bg = CurakidTheme.colors.secondaryContainer,
                     color = CurakidTheme.colors.secondary
                 )
                 SummaryStatChip(
                     count = summary.answeredPartial,
-                    label = "Частково",
+                    label = stringResource(R.string.answer_partial),
                     bg = CurakidTheme.colors.tertiaryContainer,
                     color = CurakidTheme.colors.tertiary
                 )
                 SummaryStatChip(
                     count = summary.answeredNo,
-                    label = "Не виконує",
+                    label = stringResource(R.string.answer_no),
                     bg = CurakidTheme.colors.errorContainer,
                     color = CurakidTheme.colors.error
                 )
             }
 
             Text(
-                text = if (hasIssues)
-                    "Є кілька навичок, що ще не розвинулись. Рекомендуємо обговорити з педіатром на наступному візиті."
-                else
-                    "Всі навички цього періоду розвиваються відповідно до норми. Продовжуйте в тому ж дусі!",
+                text = stringResource(
+                    if (hasIssues) R.string.summary_issues_desc else R.string.summary_ok_desc
+                ),
                 style = CurakidTheme.typography.bodySmall.copy(color = titleColor)
             )
         }

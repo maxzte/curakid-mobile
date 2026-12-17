@@ -93,4 +93,12 @@
     <string name="gender_male">Хлопчик</string>
     <string name="gender_female">Дівчинка</string>
     <string name="add_child_gestational_weeks_error">Введіть коректний тиждень (20-37)</string>
+    <string name="medical_picker_custom_prompt">Або введіть власне:</string>
+    <string name="medical_picker_add_cd">Додати</string>
+    <string name="medical_picker_save_count">Зберегти (%1$d)</string>
+    <string name="passcode_lockout_seconds">Забагато спроб. Спробуйте через %1$d с</string>
+    <string name="content_desc_biometric_unlock">Розблокування біометрією</string>
+    <string name="content_desc_delete">Видалити</string>
+    <string name="content_desc_calendar">Календар</string>
+    <string name="content_desc_settings">Налаштування</string>
 </resources>

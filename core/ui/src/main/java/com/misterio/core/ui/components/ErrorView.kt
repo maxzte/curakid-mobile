@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.misterio.core.domain.model.DomainError
 import com.misterio.core.ui.R
 import com.misterio.core.ui.theme.CurakidTheme
+import com.misterio.core.ui.util.asString
 
 @Composable
 fun ErrorView(
@@ -35,7 +36,7 @@ fun ErrorView(
         )
         Spacer(modifier = Modifier.height(CurakidTheme.paddings.medium))
         Text(
-            text = error.message ?: stringResource(R.string.error_generic),
+            text = error.asString(),
             style = CurakidTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )

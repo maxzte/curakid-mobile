@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.misterio.core.domain.model.LifePeriod
 import com.misterio.core.domain.model.LifePeriodDescription
+import androidx.compose.ui.res.stringResource
 import com.misterio.core.domain.model.PeriodReadiness
 import com.misterio.core.ui.theme.CurakidTheme
 import java.util.UUID
@@ -134,7 +135,11 @@ fun PeriodProgressRow(
                 style = CurakidTheme.typography.titleMedium.copy(color = CurakidTheme.colors.primary)
             )
             Text(
-                text = if (readiness != null) "${readiness.completionPercent}%" else "${summary.completed} / ${summary.totalQuestions} виконано",
+                text = if (readiness != null) {
+                    "${readiness.completionPercent}%"
+                } else {
+                    stringResource(R.string.timeline_completed_count, summary.completed, summary.totalQuestions)
+                },
                 style = CurakidTheme.typography.bodySmall
             )
         }
@@ -200,7 +205,7 @@ fun PeriodDescriptionCard(
         if (description.milestones.movement.isNotEmpty()) {
             MilestoneItem(
                 icon = Icons.AutoMirrored.Filled.DirectionsRun,
-                label = "Рух",
+                label = stringResource(R.string.timeline_movement),
                 text = description.milestones.movement
             )
         }
@@ -208,7 +213,7 @@ fun PeriodDescriptionCard(
         if (description.milestones.speech.isNotEmpty()) {
             MilestoneItem(
                 icon = Icons.Default.RecordVoiceOver,
-                label = "Мовлення",
+                label = stringResource(R.string.timeline_speech),
                 text = description.milestones.speech
             )
         }
@@ -216,7 +221,7 @@ fun PeriodDescriptionCard(
         if (description.milestones.cognition.isNotEmpty()) {
             MilestoneItem(
                 icon = Icons.Default.Psychology,
-                label = "Мислення",
+                label = stringResource(R.string.timeline_thinking),
                 text = description.milestones.cognition
             )
         }

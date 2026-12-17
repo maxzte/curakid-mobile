@@ -50,8 +50,8 @@ object DateTimeUtils {
     fun formatAgeDetailed(
         months: Int,
         days: Int,
-        monthsUnit: String = "міс",
-        daysUnit: String = "дн"
+        monthsUnit: String = "mo",
+        daysUnit: String = "d"
     ): String {
         return if (months > 0) {
             if (days > 0) "$months $monthsUnit $days $daysUnit" else "$months $monthsUnit"
@@ -65,8 +65,8 @@ object DateTimeUtils {
      */
     fun formatAgeDetailed(
         totalDays: Int,
-        monthsUnit: String = "міс",
-        daysUnit: String = "дн"
+        monthsUnit: String = "mo",
+        daysUnit: String = "d"
     ): String {
         if (totalDays <= 0) return "0 $daysUnit"
         val months = totalDays / 30
@@ -78,6 +78,13 @@ object DateTimeUtils {
     fun formatAgeDetailedLocalized(months: Int, days: Int): String = formatAgeDetailed(
         months = months,
         days = days,
+        monthsUnit = stringResource(R.string.unit_months_short),
+        daysUnit = stringResource(R.string.unit_days_short)
+    )
+
+    @Composable
+    fun formatAgeDetailedLocalized(totalDays: Int): String = formatAgeDetailed(
+        totalDays = totalDays,
         monthsUnit = stringResource(R.string.unit_months_short),
         daysUnit = stringResource(R.string.unit_days_short)
     )

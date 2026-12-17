@@ -9,6 +9,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.misterio.core.ui.theme.CurakidTheme
 
@@ -31,7 +32,7 @@ fun GrowthChartTypeChips(
             FilterChip(
                 selected = selectedType == type,
                 onClick = { onTypeSelected(type) },
-                label = { Text(type.label) }
+                label = { Text(stringResource(type.labelRes)) }
             )
         }
     }

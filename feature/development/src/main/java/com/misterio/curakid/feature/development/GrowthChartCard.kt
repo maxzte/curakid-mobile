@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -117,18 +118,22 @@ fun GrowthChartCard(
         padding = Insets(all = 4.dp)
     )
 
-    val yAxisLabel = when (selectedChartType) {
-        GrowthChartType.WeightForAge -> "Вага, кг"
-        GrowthChartType.HeightForAge -> "Зріст, см"
-        GrowthChartType.WeightForHeight -> "Вага, кг"
-        GrowthChartType.BMI -> "ІМТ"
-        GrowthChartType.HeadCircumference -> "Обхват голови, см"
-    }
+    val yAxisLabel = stringResource(
+        when (selectedChartType) {
+            GrowthChartType.WeightForAge -> R.string.chart_axis_weight
+            GrowthChartType.HeightForAge -> R.string.chart_axis_height
+            GrowthChartType.WeightForHeight -> R.string.chart_axis_weight
+            GrowthChartType.BMI -> R.string.chart_axis_bmi
+            GrowthChartType.HeadCircumference -> R.string.chart_axis_head
+        }
+    )
 
-    val xAxisLabel = when (selectedChartType) {
-        GrowthChartType.WeightForHeight -> "Зріст, см"
-        else -> "Вік"
-    }
+    val xAxisLabel = stringResource(
+        when (selectedChartType) {
+            GrowthChartType.WeightForHeight -> R.string.chart_axis_height
+            else -> R.string.chart_axis_age
+        }
+    )
 
     BoxWithConstraints(
         modifier = modifier

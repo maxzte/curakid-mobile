@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.misterio.core.domain.UiState
+import com.misterio.core.ui.util.asString
 import com.misterio.core.domain.model.ConsentType
 import com.misterio.core.domain.model.LegalDocument
 import com.misterio.core.ui.components.CuraKidTextField
@@ -109,7 +110,8 @@ fun SignUpContent(
     val emailFocus = remember { FocusRequester() }
     val passwordFocus = remember { FocusRequester() }
 
-    val currentEmailError = emailError ?: if (uiState is UiState.Error) uiState.errorMessage else null
+    val uiError = (uiState as? UiState.Error)?.error?.asString()
+    val currentEmailError = emailError ?: uiError
 
     fun submit() {
         if (isFormValid) {
