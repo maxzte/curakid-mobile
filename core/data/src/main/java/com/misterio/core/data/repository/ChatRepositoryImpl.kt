@@ -97,7 +97,7 @@ class ChatRepositoryImpl @Inject constructor(
             put("id", id.toString())
             put("childId", childId.toString())
             put("text", text)
-        }.toString()
+        }.toString().orEmpty()
         val requestBody = json.toRequestBody("application/json".toMediaType())
 
         val request = Request.Builder()
