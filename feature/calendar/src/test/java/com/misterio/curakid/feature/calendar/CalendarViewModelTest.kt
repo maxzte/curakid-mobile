@@ -159,6 +159,18 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun computeInitialEventDateTime_at2355_staysOnSameDate() {
+        val targetDate = LocalDate.of(2026, 12, 16)
+        val lateNight = java.time.LocalDateTime.of(2026, 12, 16, 23, 55)
+
+        val result = CalendarViewModel.computeInitialEventDateTime(targetDate, lateNight)
+
+        assertEquals(targetDate, result.toLocalDate())
+        assertEquals(23, result.hour)
+        assertEquals(59, result.minute)
+    }
+
+    @Test
     fun onSaveEvent_newEvent_callsAddEventUseCase() = runTest(testDispatcher) {
         every { getChildUseCase() } returns flowOf(sampleChild)
         every { getEventsUseCase(sampleChild.id) } returns flowOf(emptyList())

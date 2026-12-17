@@ -218,12 +218,7 @@ class CalendarViewModel @AssistedInject constructor(
 
     fun onOpenEventSheet() {
         _isEventSheetOpen.update { true }
-        val targetDate = _selectedDate.value
-        val initialDateTime = if (targetDate == LocalDate.now()) {
-            LocalDateTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0)
-        } else {
-            targetDate.atTime(9, 0)
-        }
+        val initialDateTime = computeInitialEventDateTime(_selectedDate.value)
         _eventForm.update { EventFormState(date = initialDateTime) }
     }
 
@@ -329,7 +324,16 @@ class CalendarViewModel @AssistedInject constructor(
         }
     }
 
-    private companion object {
+    internal companion object {
         private const val TAG = "CalendarVM"
+
+        internal fun computeInitialEventDateTime(
+            targetDate: LocalDate,
+            now: LocalDateTime = LocalDateTime.now()
+        ): LocalDateTime {
+            if (targetDate != now.toLocalDate()) return targetDate.atTime(9, 0)
+            val nextHour = now.plusHours(1).withMinute(0).withSecond(0).withNano(0)
+            return if (nextHour.toLocalDate() == targetDate) nextHour else targetDate.atTime(23, 59)
+        }
     }
 }
