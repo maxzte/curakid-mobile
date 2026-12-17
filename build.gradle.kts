@@ -11,6 +11,7 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.firebase.crashlytics) apply false
+    alias(libs.plugins.detekt) apply false
     jacoco
 }
 
@@ -19,6 +20,22 @@ subprojects {
 
     configure<JacocoPluginExtension> {
         toolVersion = "0.8.14"
+    }
+
+    if (subprojects.isEmpty()) {
+        apply(plugin = "dev.detekt")
+
+        configure<dev.detekt.gradle.extensions.DetektExtension> {
+            buildUponDefaultConfig.set(true)
+            config.setFrom(rootProject.files("config/detekt/detekt.yml"))
+            parallel.set(true)
+        }
+
+        tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+            jvmTarget.set("17")
+            setSource(files("src/main/java", "src/main/kotlin"))
+            exclude("**/build/**")
+        }
     }
 
     plugins.withId("com.android.application") {

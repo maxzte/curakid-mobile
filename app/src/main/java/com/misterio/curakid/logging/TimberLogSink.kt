@@ -1,3 +1,5 @@
+@file:Suppress("ForbiddenImport")
+
 package com.misterio.curakid.logging
 
 import android.util.Log
