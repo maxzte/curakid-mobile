@@ -44,4 +44,12 @@ class SyncBatchTrackerTest {
         tracker.recordFailure(DomainError.ServerUnreachableError())
         assertTrue(tracker.toSyncResult() is SyncResult.TransientFailure)
     }
+
+    @Test
+    fun `TransientFailure takes precedence when recorded before PermanentFailure`() {
+        val tracker = SyncBatchTracker()
+        tracker.recordFailure(DomainError.RateLimitError())
+        tracker.recordFailure(DomainError.BadRequestError())
+        assertTrue(tracker.toSyncResult() is SyncResult.TransientFailure)
+    }
 }

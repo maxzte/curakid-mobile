@@ -65,4 +65,24 @@ class GrowthChartCalculatorTest {
         assertTrue(result.filteredChildPoints.first().second.isFinite())
         assertEquals(8.0, result.filteredChildPoints.first().second, 0.01)
     }
+
+    @Test
+    fun `BMI chart skips measurements with negative height`() {
+        val measurements = listOf(
+            measurement(weight = 8.0, height = -10.0),
+            measurement(weight = 8.0, height = 100.0)
+        )
+
+        val result = GrowthChartCalculator.computeChartData(
+            child = child,
+            chartData = measurements,
+            norms = emptyList(),
+            chartType = GrowthChartType.BMI,
+            autoPeriodLabel = "0-12",
+            lifePeriods = listOf("0-12")
+        )
+
+        assertEquals(1, result.filteredChildPoints.size)
+        assertTrue(result.filteredChildPoints.first().second.isFinite())
+    }
 }

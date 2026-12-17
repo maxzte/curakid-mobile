@@ -87,6 +87,28 @@ class SyncWorkerTest {
     }
 
     @Test
+    fun `doWork retries when catalog sync encounters ServerUnreachableError`() = runTest {
+        coEvery { developmentRepository.syncLifePeriods(any()) } returns Result.failure(
+            DomainError.ServerUnreachableError("timeout")
+        )
+
+        val result = worker.doWork()
+
+        assertEquals(ListenableWorker.Result.retry(), result)
+    }
+
+    @Test
+    fun `doWork retries when catalog sync encounters RateLimitError`() = runTest {
+        coEvery { developmentRepository.syncLifePeriods(any()) } returns Result.failure(
+            DomainError.RateLimitError("429")
+        )
+
+        val result = worker.doWork()
+
+        assertEquals(ListenableWorker.Result.retry(), result)
+    }
+
+    @Test
     fun `doWork returns Success when errors are permanent`() = runTest {
         coEvery { measurementRepository.syncPending() } returns SyncResult.PermanentFailure(
             DomainError.BadRequestError("400")
