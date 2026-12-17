@@ -20,7 +20,8 @@ class TimberLogSink : LogSink {
 }
 
 class ReleaseTree(
-    private val recordException: (Throwable) -> Unit
+    private val recordException: (Throwable) -> Unit,
+    private val logBreadcrumb: (String) -> Unit = {},
 ) : Timber.Tree() {
 
     public override fun isLoggable(tag: String?, priority: Int): Boolean {
@@ -28,6 +29,10 @@ class ReleaseTree(
     }
 
     override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+        val label = if (tag.isNullOrBlank()) "App" else tag
+        if (priority >= Log.WARN) {
+            logBreadcrumb("$label: $message")
+        }
         if (priority == Log.ERROR && t != null) {
             recordException(t)
         }

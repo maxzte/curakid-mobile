@@ -207,7 +207,7 @@ class AssessmentRepositoryImpl @Inject constructor(
                 reportId = body.reportId,
             )
         }.onFailure { error ->
-            AppLogger.e(TAG, "completePeriod ERROR: childId=$childId periodCode=$periodCode allowEarlyTransition=$allowEarlyTransition error=$error")
+            AppLogger.e(TAG, "completePeriod ERROR: childId=$childId periodCode=$periodCode allowEarlyTransition=$allowEarlyTransition", error)
         }
     }
 

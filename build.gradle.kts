@@ -31,8 +31,7 @@ subprojects {
             parallel.set(true)
         }
 
-        tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
-            jvmTarget.set("17")
+        tasks.named<dev.detekt.gradle.Detekt>("detekt").configure {
             setSource(files("src/main/java", "src/main/kotlin"))
             exclude("**/build/**")
         }

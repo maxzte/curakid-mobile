@@ -23,7 +23,12 @@ class CuraKidApplication : Application(), Configuration.Provider {
             Timber.plant(Timber.DebugTree())
         } else {
             val crashlytics = FirebaseCrashlytics.getInstance()
-            Timber.plant(ReleaseTree { throwable -> crashlytics.recordException(throwable) })
+            Timber.plant(
+                ReleaseTree(
+                    recordException = { throwable -> crashlytics.recordException(throwable) },
+                    logBreadcrumb = { message -> crashlytics.log(message) },
+                )
+            )
         }
         AppLogger.install(TimberLogSink())
     }

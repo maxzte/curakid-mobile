@@ -536,7 +536,7 @@ class DevelopmentViewModel @Inject constructor(
                 }
             } else {
                 val error = result.exceptionOrNull()
-                AppLogger.e(TAG, "completePeriod FAILED: childId=$childId periodCode=${period.code} error=$error")
+                AppLogger.e(TAG, "completePeriod FAILED: childId=$childId periodCode=${period.code}", error)
                 val domainError = (error as? DomainError) ?: DomainError.UnknownError(error?.message ?: "Unknown error", error)
                 _uiState.update {
                     it.copy(

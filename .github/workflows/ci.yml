@@ -25,7 +25,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
 
       - name: Run Detekt
-        run: ./gradlew detekt --no-daemon
+        run: ./gradlew detektMain --no-daemon
 
       - name: Run Unit Tests & Jacoco Coverage Verification
         run: ./gradlew jacocoRootVerification --no-daemon
