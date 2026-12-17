@@ -1,6 +1,6 @@
 package com.misterio.core.data.repository
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.data.mapper.toEntity
 import com.misterio.core.data.util.SyncBatchTracker
@@ -47,8 +47,8 @@ class MeasurementRepositoryImpl @Inject constructor(
     override suspend fun syncMeasurementsForChild(childId: UUID, force: Boolean): Result<Unit> {
         return safeApiCall { measurementApi.getMeasurements(childId) }.map { page ->
             val dtos = page.content
-            Log.d("MEASUREMENT", "SYNC MEASUREMENT FOR $childId")
-            Log.d("MEASUREMENT", "DTOs: $dtos")
+            AppLogger.d("MEASUREMENT", "SYNC MEASUREMENT FOR $childId")
+            AppLogger.d("MEASUREMENT", "DTOs: $dtos")
             measurementDao.insertMeasurements(dtos.map { it.toEntity() })
             Unit
         }
@@ -103,7 +103,7 @@ class MeasurementRepositoryImpl @Inject constructor(
         chartType: ChartType,
         gender: Gender
     ): Result<List<ChartNormPoint>> {
-        Log.d(TAG, "getting meas. norms")
+        AppLogger.d(TAG, "getting meas. norms")
         val lastSync = appDataStore.getLastNormsSyncTime(chartType.name, gender.name)
         val currentTime = System.currentTimeMillis()
         val isExpired = currentTime - lastSync > MEASUREMENT_NORMS_LIFETIME
@@ -111,7 +111,7 @@ class MeasurementRepositoryImpl @Inject constructor(
         val cachedNorms = chartNormDao.getNorms(chartType.name, gender.name)
 
         if (cachedNorms.isNotEmpty() && !isExpired) {
-            Log.d(TAG, "CACHE IS fresh")
+            AppLogger.d(TAG, "CACHE IS fresh")
             return Result.success(cachedNorms.map { it.toDomain() })
         }
 

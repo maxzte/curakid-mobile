@@ -1,6 +1,6 @@
 package com.misterio.core.network
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import com.misterio.core.network.di.BASE_URL
 import com.misterio.curakid.core.common.TokenManager
 import kotlinx.coroutines.runBlocking
@@ -37,7 +37,7 @@ class AuthInterceptor @Inject constructor(
                 }
             } catch (e: Exception) {
                 if (BuildConfig.DEBUG) {
-                    Log.e(TAG, "intercept: TokenManager initialization FAILED for ${requestUrl.encodedPath}", e)
+                    AppLogger.e(TAG, "intercept: TokenManager initialization FAILED for ${requestUrl.encodedPath}", e)
                 }
             }
         }
@@ -52,7 +52,7 @@ class AuthInterceptor @Inject constructor(
             chain.proceed(requestBuilder.build())
         } catch (e: Exception) {
             if (BuildConfig.DEBUG) {
-                Log.e(TAG, "intercept: EXCEPTION for ${requestUrl.encodedPath}", e)
+                AppLogger.e(TAG, "intercept: EXCEPTION for ${requestUrl.encodedPath}", e)
             }
             throw e
         }

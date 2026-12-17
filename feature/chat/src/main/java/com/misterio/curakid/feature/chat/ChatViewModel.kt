@@ -2,7 +2,7 @@
 
 package com.misterio.curakid.feature.chat
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -105,7 +105,7 @@ class ChatViewModel(
     private var streamingJob: kotlinx.coroutines.Job? = null
 
     init {
-        Log.d(TAG, "INIT")
+        AppLogger.d(TAG, "INIT")
         viewModelScope.launch {
             getChildUseCase()
                 .distinctUntilChanged { old, new -> old?.id == new?.id }

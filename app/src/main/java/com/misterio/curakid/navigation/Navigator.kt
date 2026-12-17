@@ -1,6 +1,6 @@
 package com.misterio.curakid.navigation
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.navigation3.runtime.NavKey
 
 //https://github.com/android/nav3-recipes/blob/main/app/src/main/java/com/example/nav3recipes/multiplestacks/Navigator.kt
@@ -18,11 +18,11 @@ class Navigator(val state: NavigationState) {
 //    }
 
     fun navigate(route: NavKey) {
-        Log.d("NAV", "navigate($route), currentTopLevel=${state.topLevelRoute}")
+        AppLogger.d("NAV", "navigate($route), currentTopLevel=${state.topLevelRoute}")
         if (route in state.backStacks.keys) {
             state.topLevelRoute = route
         } else {
-            Log.d("NAV", "Adding to stack: ${state.topLevelRoute}")
+            AppLogger.d("NAV", "Adding to stack: ${state.topLevelRoute}")
             state.backStacks[state.topLevelRoute]?.add(route)
         }
     }

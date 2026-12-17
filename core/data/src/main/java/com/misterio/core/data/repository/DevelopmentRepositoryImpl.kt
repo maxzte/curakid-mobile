@@ -1,6 +1,6 @@
 package com.misterio.core.data.repository
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.data.util.safeApiCall
 import com.misterio.core.database.dao.LifePeriodDao
@@ -41,13 +41,13 @@ class DevelopmentRepositoryImpl @Inject constructor(
             val hasEmptyQuestions = currentEntities.isNotEmpty() && currentEntities.any { it.questions.isEmpty() }
             
             if (lastSync > 0 && elapsed < SYNC_INTERVAL_MS && currentEntities.isNotEmpty() && !hasEmptyQuestions) {
-                Log.d(TAG, "syncLifePeriods: Skipping, last sync was ${elapsed / 1000}s ago and cache is populated")
+                AppLogger.d(TAG, "syncLifePeriods: Skipping, last sync was ${elapsed / 1000}s ago and cache is populated")
                 return Result.success(Unit)
             }
         }
 
         return safeApiCall { developmentApi.getLifePeriods() }.map { body ->
-            Log.d(TAG, "Syncing ${body.size} periods from network")
+            AppLogger.d(TAG, "Syncing ${body.size} periods from network")
             val entities = body.map { it.toEntity() }
             dao.syncWithServer(entities)
             appDataStore.setLastLifePeriodsSync(System.currentTimeMillis())

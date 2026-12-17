@@ -40,6 +40,7 @@ dependencies {
     ksp(libs.hilt.compiler)
 
     implementation(libs.kotlinx.serialization.json)
+    implementation(projects.core.common)
 
     implementation(libs.vico.compose)
     implementation(libs.vico.compose.m3)

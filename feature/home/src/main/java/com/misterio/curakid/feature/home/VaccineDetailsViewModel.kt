@@ -1,6 +1,6 @@
 package com.misterio.curakid.feature.home
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.misterio.core.domain.usecase.GetVaccineEventByIdUseCase
@@ -31,7 +31,7 @@ class VaccineDetailsViewModel @AssistedInject constructor(
         )
 
     init {
-        Log.d(TAG, "INIT")
+        AppLogger.d(TAG, "INIT")
     }
 
     private companion object {

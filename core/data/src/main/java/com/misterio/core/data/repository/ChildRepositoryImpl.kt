@@ -2,7 +2,7 @@
 
 package com.misterio.core.data.repository
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.data.mapper.toEntity
 import com.misterio.core.data.mapper.toUpdateRequest
@@ -40,25 +40,25 @@ class ChildRepositoryImpl @Inject constructor(
 
     override fun getChildren(): Flow<List<Child>> {
         return childDao.getAllChildren().map { entities ->
-            Log.d(TAG, "getChildren from DAO: ${entities.size}")
+            AppLogger.d(TAG, "getChildren from DAO: ${entities.size}")
             entities.map { it.toDomain() }
         }
     }
 
     override fun getChild(childId: UUID): Flow<Child?> {
         return childDao.getChildByIdFlow(childId).map {
-            Log.d(TAG, "getChild from DAO for $childId: ${it?.id}")
+            AppLogger.d(TAG, "getChild from DAO for $childId: ${it?.id}")
             it?.toDomain()
         }
     }
 
     override suspend fun syncChildren(force: Boolean): Result<Unit> {
-        Log.d(TAG, "SYNC children")
+        AppLogger.d(TAG, "SYNC children")
         if (!force) {
             val lastSync = appDataStore.lastChildrenSync.first()
             val elapsed = System.currentTimeMillis() - lastSync
             if (lastSync > 0 && elapsed < SYNC_INTERVAL_MS) {
-                Log.d(TAG, "syncChildren: Skipping, last sync was ${elapsed / 1000}s ago")
+                AppLogger.d(TAG, "syncChildren: Skipping, last sync was ${elapsed / 1000}s ago")
                 return Result.success(Unit)
             }
         }

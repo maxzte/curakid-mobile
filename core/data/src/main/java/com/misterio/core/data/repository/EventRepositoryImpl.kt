@@ -1,6 +1,6 @@
 package com.misterio.core.data.repository
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.data.mapper.toEntity
 import com.misterio.core.data.util.SyncBatchTracker
@@ -103,7 +103,7 @@ class EventRepositoryImpl @Inject constructor(
                 eventDao.hardDeleteEvent(eventId)
             }
             .recover { error ->
-                Log.e(TAG, "Error deleting event $eventId on server", error)
+                AppLogger.e(TAG, "Error deleting event $eventId on server", error)
                 // We still return success because it's marked for background deletion
                 Unit
             }.map { Unit }

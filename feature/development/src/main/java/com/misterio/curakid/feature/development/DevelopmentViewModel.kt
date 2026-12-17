@@ -2,7 +2,7 @@
 
 package com.misterio.curakid.feature.development
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -122,7 +122,7 @@ class DevelopmentViewModel @Inject constructor(
     )
 
     init {
-        Log.i(TAG, "INIT")
+        AppLogger.i(TAG, "INIT")
         observeChildSync()
         observeData()
         observeAutoSave()
@@ -134,15 +134,15 @@ class DevelopmentViewModel @Inject constructor(
                 if (child == null) return@collectLatest
                 this@launch.launch {
                     suspendRunCatching { syncLifePeriodsUseCase() }
-                        .onFailure { Log.e(TAG, "Sync periods error", it) }
+                        .onFailure { AppLogger.e(TAG, "Sync periods error", it) }
                 }
                 this@launch.launch {
                     suspendRunCatching { syncChildAssessmentsUseCase(childId = child.id) }
-                        .onFailure { Log.e(TAG, "Sync assessments error", it) }
+                        .onFailure { AppLogger.e(TAG, "Sync assessments error", it) }
                 }
                 this@launch.launch {
                     suspendRunCatching { syncChildAiReportsUseCase(childId = child.id) }
-                        .onFailure { Log.e(TAG, "Sync reports error", it) }
+                        .onFailure { AppLogger.e(TAG, "Sync reports error", it) }
                 }
             }
         }
@@ -150,14 +150,14 @@ class DevelopmentViewModel @Inject constructor(
 
     private fun observeData() {
         viewModelScope.launch {
-            Log.d(TAG, "observeData: Starting flow")
+            AppLogger.d(TAG, "observeData: Starting flow")
             selectedChild
                 .flatMapLatest { child ->
                     if (child == null) {
-                        Log.d(TAG, "observeData: Child is null")
+                        AppLogger.d(TAG, "observeData: Child is null")
                         flowOf(null)
                     } else {
-                        Log.d(TAG, "observeData: Child selected ${child.id}")
+                        AppLogger.d(TAG, "observeData: Child selected ${child.id}")
                         combine(
                             getLifePeriodsUseCase(),
                             getChildAssessmentsUseCase(childId = child.id),
@@ -171,7 +171,7 @@ class DevelopmentViewModel @Inject constructor(
                 .collectLatest { snapshot ->
                     if (snapshot == null) return@collectLatest
 
-                    Log.d(
+                    AppLogger.d(
                         TAG,
                         "observeData: New snapshot - Periods: ${snapshot.periods.size}, Assessments: ${snapshot.assessments.size}, Reports: ${snapshot.reports.size}, Measurements: ${snapshot.measurements.size}"
                     )
@@ -264,10 +264,10 @@ class DevelopmentViewModel @Inject constructor(
     private fun fetchReadiness(childId: UUID, periodCode: String) {
         viewModelScope.launch {
             getPeriodReadinessUseCase(childId, periodCode).onSuccess { readiness ->
-                Log.d(TAG, "fetchReadiness SUCCESS: childId=$childId periodCode=$periodCode isReady=${readiness.isReady} completionPercent=${readiness.completionPercent} requiredPercent=${readiness.requiredPercent} reasons=${readiness.reasons}")
+                AppLogger.d(TAG, "fetchReadiness SUCCESS: childId=$childId periodCode=$periodCode isReady=${readiness.isReady} completionPercent=${readiness.completionPercent} requiredPercent=${readiness.requiredPercent} reasons=${readiness.reasons}")
                 _uiState.update { it.copy(readiness = readiness) }
             }.onFailure { e ->
-                Log.e(TAG, "fetchReadiness: Error childId=$childId periodCode=$periodCode", e)
+                AppLogger.e(TAG, "fetchReadiness: Error childId=$childId periodCode=$periodCode", e)
             }
         }
     }
@@ -489,7 +489,7 @@ class DevelopmentViewModel @Inject constructor(
             // Final Guard: Check readiness one last time before actual completion
             val readinessResult = getPeriodReadinessUseCase(childId, period.code)
             val readiness = readinessResult.getOrNull()
-            Log.d(TAG, "completePeriod READINESS: childId=$childId periodCode=${period.code} readiness=$readiness reasons=${readiness?.reasons} isReady=${readiness?.isReady}")
+            AppLogger.d(TAG, "completePeriod READINESS: childId=$childId periodCode=${period.code} readiness=$readiness reasons=${readiness?.reasons} isReady=${readiness?.isReady}")
 
             if (readiness != null) {
                 _uiState.update { it.copy(readiness = readiness) }
@@ -536,7 +536,7 @@ class DevelopmentViewModel @Inject constructor(
                 }
             } else {
                 val error = result.exceptionOrNull()
-                Log.e(TAG, "completePeriod FAILED: childId=$childId periodCode=${period.code} error=$error")
+                AppLogger.e(TAG, "completePeriod FAILED: childId=$childId periodCode=${period.code} error=$error")
                 val domainError = (error as? DomainError) ?: DomainError.UnknownError(error?.message ?: "Unknown error", error)
                 _uiState.update {
                     it.copy(
@@ -586,7 +586,7 @@ class DevelopmentViewModel @Inject constructor(
                 ?: reportsRes?.exceptionOrNull()
 
             if (firstFailure != null) {
-                Log.e(TAG, "Refresh error", firstFailure)
+                AppLogger.e(TAG, "Refresh error", firstFailure)
                 _uiState.update { it.copy(error = DomainError.fromThrowable(firstFailure), isRefreshing = false) }
             } else {
                 _uiState.update { it.copy(isRefreshing = false) }

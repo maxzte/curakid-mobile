@@ -2,7 +2,7 @@
 
 package com.misterio.curakid.feature.calendar
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.misterio.core.domain.UiState
@@ -103,12 +103,12 @@ class CalendarViewModel @AssistedInject constructor(
         viewModelScope.launch {
             selectedChild.collectLatest { child ->
                 if (child == null) {
-                    Log.d(TAG, "INIT: No child selected (yet)")
+                    AppLogger.d(TAG, "INIT: No child selected (yet)")
                     return@collectLatest
                 }
-                Log.i(TAG, "Syncing events for child ${child.id}")
+                AppLogger.i(TAG, "Syncing events for child ${child.id}")
                 syncEventsUseCase(child.id).onFailure { e ->
-                    Log.e(TAG, "Sync events error", e)
+                    AppLogger.e(TAG, "Sync events error", e)
                 }
             }
         }
@@ -122,7 +122,7 @@ class CalendarViewModel @AssistedInject constructor(
         val child = selectedChild.value ?: return
         viewModelScope.launch {
             syncEventsUseCase(child.id).onFailure { e ->
-                Log.e(TAG, "Refresh events error", e)
+                AppLogger.e(TAG, "Refresh events error", e)
             }
         }
     }

@@ -1,7 +1,7 @@
 package com.misterio.core.data.worker
 
 import android.content.Context
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -27,7 +27,7 @@ class SyncWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
-        Log.d(TAG, "Starting sync work")
+        AppLogger.d(TAG, "Starting sync work")
 
         // 1. Sync catalog / reference data (life periods & milestone questions)
         val catalogSyncResult = syncCatalog()
@@ -35,7 +35,7 @@ class SyncWorker @AssistedInject constructor(
         // 2. Sync children first as they are parents for other data
         val childrenSyncResult = childRepository.syncPending()
         if (childrenSyncResult is SyncResult.PermanentFailure) {
-            Log.e(TAG, "Permanent failure syncing children", childrenSyncResult.error)
+            AppLogger.e(TAG, "Permanent failure syncing children", childrenSyncResult.error)
         }
 
         // 3. Sync dependent domain entities
@@ -53,12 +53,12 @@ class SyncWorker @AssistedInject constructor(
 
         return when {
             results.any { it is SyncResult.TransientFailure } -> {
-                Log.d(TAG, "Sync work encountered transient failures, retrying...")
+                AppLogger.d(TAG, "Sync work encountered transient failures, retrying...")
                 Result.retry()
             }
 
             results.all { it is SyncResult.Success || it is SyncResult.PermanentFailure } -> {
-                Log.d(TAG, "Sync work finished (success or permanent failures)")
+                AppLogger.d(TAG, "Sync work finished (success or permanent failures)")
                 Result.success()
             }
 

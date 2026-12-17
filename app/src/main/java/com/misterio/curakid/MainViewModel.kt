@@ -1,6 +1,6 @@
 package com.misterio.curakid
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.misterio.core.domain.model.AuthState
@@ -49,7 +49,7 @@ class MainViewModel @Inject constructor(
             try {
                 _pendingEventId.value = UUID.fromString(it)
             } catch (e: Exception) {
-                Log.e(TAG, "Invalid eventId: $it", e)
+                AppLogger.e(TAG, "Invalid eventId: $it", e)
             }
         }
     }
@@ -63,7 +63,7 @@ class MainViewModel @Inject constructor(
             try {
                 _pendingReportId.value = UUID.fromString(it)
             } catch (e: Exception) {
-                Log.e(TAG, "Invalid reportId: $it", e)
+                AppLogger.e(TAG, "Invalid reportId: $it", e)
             }
         }
     }
@@ -108,7 +108,7 @@ class MainViewModel @Inject constructor(
     }
 
     init {
-        Log.d(TAG, "INIT")
+        AppLogger.d(TAG, "INIT")
         syncFcmToken()
     }
 

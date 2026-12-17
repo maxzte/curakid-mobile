@@ -1,6 +1,6 @@
 package com.misterio.core.network
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import com.misterio.curakid.core.common.TokenManager
 import com.misterio.core.network.api.AuthApi
 import com.misterio.core.network.dto.RefreshTokenRequest
@@ -30,10 +30,10 @@ class TokenAuthenticator @Inject constructor(
         route: Route?,
         response: Response
     ): Request? {
-        Log.d(TAG, "authenticate: Triggered for ${response.request.url} with code ${response.code}")
+        AppLogger.d(TAG, "authenticate: Triggered for ${response.request.url} with code ${response.code}")
 
         if (response.responseCount >= 2) {
-            Log.w(TAG, "authenticate: Too many retries, giving up")
+            AppLogger.w(TAG, "authenticate: Too many retries, giving up")
             return null
         }
 
@@ -51,7 +51,7 @@ class TokenAuthenticator @Inject constructor(
                 !currentToken.isNullOrEmpty() &&
                 currentToken != requestToken
             ) {
-                Log.d(TAG, "authenticate: Token already refreshed by another thread")
+                AppLogger.d(TAG, "authenticate: Token already refreshed by another thread")
                 return response.request.newBuilder()
                     .header("Authorization", "Bearer $currentToken")
                     .build()
@@ -60,14 +60,14 @@ class TokenAuthenticator @Inject constructor(
             // If there's an ongoing refresh, use it. Otherwise, start a new one.
             val existingJob = refreshJob
             if (existingJob == null) {
-                Log.d(TAG, "authenticate: Starting new refresh job")
+                AppLogger.d(TAG, "authenticate: Starting new refresh job")
                 val newJob = scope.async {
                     performRefresh()
                 }
                 refreshJob = newJob
                 newJob
             } else {
-                Log.d(TAG, "authenticate: Joining existing refresh job")
+                AppLogger.d(TAG, "authenticate: Joining existing refresh job")
                 existingJob
             }
         }
@@ -77,7 +77,7 @@ class TokenAuthenticator @Inject constructor(
                 job.await()
             }
         } catch (e: Exception) {
-            Log.e(TAG, "authenticate: Refresh job failed", e)
+            AppLogger.e(TAG, "authenticate: Refresh job failed", e)
             null
         }
 
@@ -89,23 +89,23 @@ class TokenAuthenticator @Inject constructor(
         }
 
         return if (newToken != null) {
-            Log.d(TAG, "authenticate: Refresh successful, retrying request")
+            AppLogger.d(TAG, "authenticate: Refresh successful, retrying request")
             response.request.newBuilder()
                 .header("Authorization", "Bearer $newToken")
                 .build()
         } else {
-            Log.w(TAG, "authenticate: Refresh failed, returning null")
+            AppLogger.w(TAG, "authenticate: Refresh failed, returning null")
             null
         }
     }
 
     private suspend fun performRefresh(): String? {
-        Log.d(TAG, "performRefresh: Starting")
+        AppLogger.d(TAG, "performRefresh: Starting")
         val refreshToken =
             tokenManager.currentRefreshToken
         
         if (refreshToken == null) {
-            Log.w(TAG, "performRefresh: No refresh token available")
+            AppLogger.w(TAG, "performRefresh: No refresh token available")
             return null
         }
 
@@ -114,7 +114,7 @@ class TokenAuthenticator @Inject constructor(
                 RefreshTokenRequest(refreshToken)
             )
         } catch (e: Exception) {
-            Log.e(TAG, "performRefresh: Exception during API call", e)
+            AppLogger.e(TAG, "performRefresh: Exception during API call", e)
             if (e is CancellationException) throw e
             null
         }
@@ -123,9 +123,9 @@ class TokenAuthenticator @Inject constructor(
             refreshResponse == null ||
             !refreshResponse.isSuccessful
         ) {
-            Log.w(TAG, "performRefresh: Refresh failed with code ${refreshResponse?.code()}")
+            AppLogger.w(TAG, "performRefresh: Refresh failed with code ${refreshResponse?.code()}")
             if (refreshResponse?.code() in listOf(400, 401, 403)) {
-                Log.i(TAG, "performRefresh: Critical error, clearing tokens")
+                AppLogger.i(TAG, "performRefresh: Critical error, clearing tokens")
                 tokenManager.clearTokens()
             }
             return null
@@ -134,7 +134,7 @@ class TokenAuthenticator @Inject constructor(
         val body = refreshResponse.body()
             ?: return null
 
-        Log.i(TAG, "performRefresh: Tokens refreshed successfully")
+        AppLogger.i(TAG, "performRefresh: Tokens refreshed successfully")
         tokenManager.save(
             body.accessToken,
             body.refreshToken

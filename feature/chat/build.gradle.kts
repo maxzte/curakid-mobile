@@ -40,6 +40,7 @@ dependencies {
     ksp(libs.hilt.compiler)
 
     implementation(libs.bundles.richtext)
+    implementation(projects.core.common)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)

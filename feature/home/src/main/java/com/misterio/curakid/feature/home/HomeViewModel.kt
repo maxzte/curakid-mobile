@@ -2,7 +2,7 @@
 
 package com.misterio.curakid.feature.home
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -100,7 +100,7 @@ class HomeViewModel @Inject constructor(
         aiReports,
         _isInitialSyncing
     ) { child, eList, reports, syncing ->
-        Log.d(TAG, "childId: ${child?.id}, totalEvents: ${eList.size}, reports: ${reports.size}, syncing: $syncing")
+        AppLogger.d(TAG, "childId: ${child?.id}, totalEvents: ${eList.size}, reports: ${reports.size}, syncing: $syncing")
 
         if (child == null && syncing) {
             return@combine null
@@ -128,7 +128,7 @@ class HomeViewModel @Inject constructor(
     )
 
     init {
-        Log.d(TAG, "INIT")
+        AppLogger.d(TAG, "INIT")
         viewModelScope.launch {
             try {
                 syncHomeDataUseCase(childId = null, force = false)

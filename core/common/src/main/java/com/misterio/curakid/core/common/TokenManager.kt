@@ -1,6 +1,6 @@
 package com.misterio.curakid.core.common
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -59,11 +59,11 @@ class TokenManager @Inject constructor(
     }.stateIn(scope, SharingStarted.Eagerly, TokenState.Loading)
 
     init {
-        Log.d(TAG, "init: Starting DataStore collection")
+        AppLogger.d(TAG, "init: Starting DataStore collection")
         scope.launch {
             dataStore.data
                 .catch {
-                    Log.e(TAG, "init: Error collecting DataStore", it)
+                    AppLogger.e(TAG, "init: Error collecting DataStore", it)
                     emit(emptyPreferences())
                 }
                 .collect { prefs ->
@@ -71,12 +71,12 @@ class TokenManager @Inject constructor(
                     val decryptedRt = try {
                         rt?.let { securityManager.decrypt(it) }
                     } catch (e: Exception) {
-                        Log.e(TAG, "Failed to decrypt refresh token. Clearing tokens.", e)
+                        AppLogger.e(TAG, "Failed to decrypt refresh token. Clearing tokens.", e)
                         // If decryption fails (e.g. migration from plain text), clear tokens
                         scope.launch { clearTokens() }
                         null
                     }
-                    Log.d(TAG, "init: Tokens state updated (hasRefreshToken=${decryptedRt != null})")
+                    AppLogger.d(TAG, "init: Tokens state updated (hasRefreshToken=${decryptedRt != null})")
                     _refreshToken.value = decryptedRt
                     _isInitialized.value = true
                 }
@@ -85,16 +85,16 @@ class TokenManager @Inject constructor(
 
     suspend fun waitForInitialization() {
         if (_isInitialized.value) {
-            Log.d(TAG, "waitForInitialization: Already initialized")
+            AppLogger.d(TAG, "waitForInitialization: Already initialized")
             return
         }
-        Log.d(TAG, "waitForInitialization: Waiting...")
+        AppLogger.d(TAG, "waitForInitialization: Waiting...")
         isInitialized.filter { it }.first()
-        Log.d(TAG, "waitForInitialization: Done")
+        AppLogger.d(TAG, "waitForInitialization: Done")
     }
 
     suspend fun save(accessToken: String, refreshToken: String) {
-        Log.d(TAG, "Tokens saved securely")
+        AppLogger.d(TAG, "Tokens saved securely")
         _accessToken.value = accessToken
         _refreshToken.value = refreshToken
 
@@ -106,7 +106,7 @@ class TokenManager @Inject constructor(
     }
 
     suspend fun clearTokens() {
-        Log.i(TAG, "clearing tokens")
+        AppLogger.i(TAG, "clearing tokens")
         _accessToken.value = null
         _refreshToken.value = null
         dataStore.edit { prefs ->

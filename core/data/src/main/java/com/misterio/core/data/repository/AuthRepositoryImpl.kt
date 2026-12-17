@@ -1,7 +1,7 @@
 package com.misterio.core.data.repository
 
 import android.content.Context
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.work.WorkManager
 import com.misterio.core.data.BuildConfig
 import com.misterio.core.data.util.safeApiCall
@@ -136,7 +136,7 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun refresh(): Unit = withContext(Dispatchers.IO) {
-        Log.i(TAG, "REFRESH")
+        AppLogger.i(TAG, "REFRESH")
         suspendRunCatching {
             tokenManager.waitForInitialization()
 
@@ -150,12 +150,12 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             }
         }.onFailure { e ->
-            Log.e(TAG, "Refresh failed", e)
+            AppLogger.e(TAG, "Refresh failed", e)
         }
     }
 
     override suspend fun logout(): Result<Unit> = withContext(NonCancellable + Dispatchers.IO) {
-        Log.i(TAG, "LOGOUT")
+        AppLogger.i(TAG, "LOGOUT")
         val currentRefreshToken = tokenManager.currentRefreshToken
         if (!currentRefreshToken.isNullOrEmpty()) {
             safeApiCall { authApi.logout(RefreshTokenRequest(currentRefreshToken)) }
@@ -170,7 +170,7 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteAccount(): Result<Unit> = withContext(NonCancellable + Dispatchers.IO) {
-        Log.i(TAG, "DELETE ACCOUNT")
+        AppLogger.i(TAG, "DELETE ACCOUNT")
         val fcmToken = appDataStore.fcmToken.first()
         if (!fcmToken.isNullOrBlank()) {
             notificationRepository.removeDeviceToken(fcmToken)

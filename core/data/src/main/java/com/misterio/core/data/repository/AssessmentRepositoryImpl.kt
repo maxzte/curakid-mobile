@@ -1,6 +1,6 @@
 package com.misterio.core.data.repository
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.data.mapper.toEntity
 import com.misterio.core.data.util.SyncBatchTracker
@@ -49,7 +49,7 @@ class AssessmentRepositoryImpl @Inject constructor(
 
     override suspend fun syncChildAssessments(childId: UUID): Result<Unit> {
         return safeApiCall { api.getAssessments(childId) }.map { body ->
-            Log.d(TAG, "Syncing ${body.size} assessments for child $childId")
+            AppLogger.d(TAG, "Syncing ${body.size} assessments for child $childId")
             if (body.isNotEmpty()) {
                 val unsyncedIds = dao.getUnsyncedAssessments().map { it.id }.toSet()
                 val toInsert = body.map { it.toEntity() }.filterNot { it.id in unsyncedIds }
@@ -66,7 +66,7 @@ class AssessmentRepositoryImpl @Inject constructor(
         periodCode: String
     ): Result<PeriodReadiness> {
         return safeApiCall { api.getReadiness(childId, periodCode) }.map { body ->
-            Log.d(
+            AppLogger.d(
                 TAG,
                 "getPeriodReadiness RAW: childId=$childId periodCode=$periodCode " +
                 "isReady=${body.isReady} completionPercent=${body.completionPercent} " +
@@ -187,12 +187,12 @@ class AssessmentRepositoryImpl @Inject constructor(
         periodCode: String,
         allowEarlyTransition: Boolean
     ): Result<CompletePeriodResult> {
-        Log.d(TAG, "completePeriod REQUEST: childId=$childId periodCode=$periodCode allowEarlyTransition=$allowEarlyTransition")
+        AppLogger.d(TAG, "completePeriod REQUEST: childId=$childId periodCode=$periodCode allowEarlyTransition=$allowEarlyTransition")
         return safeApiCall {
             val request = CompletePeriodAssessmentRequest(periodCode, allowEarlyTransition)
             api.completeAssessment(childId, request)
         }.map { body ->
-            Log.d(TAG, "completePeriod RESPONSE: periodCode=${body.periodCode} completionPercent=${body.completionPercent} requiredPercent=${body.requiredPercent} reportId=${body.reportId}")
+            AppLogger.d(TAG, "completePeriod RESPONSE: periodCode=${body.periodCode} completionPercent=${body.completionPercent} requiredPercent=${body.requiredPercent} reportId=${body.reportId}")
             // After completion, assessments might change, so we sync them
             val period = lifePeriodDao.getLifePeriods().firstOrNull()?.find { it.code == periodCode }
             dao.insertChildAssessments(body.assessments.map { it.toEntity(period?.id) })
@@ -207,7 +207,7 @@ class AssessmentRepositoryImpl @Inject constructor(
                 reportId = body.reportId,
             )
         }.onFailure { error ->
-            Log.e(TAG, "completePeriod ERROR: childId=$childId periodCode=$periodCode allowEarlyTransition=$allowEarlyTransition error=$error")
+            AppLogger.e(TAG, "completePeriod ERROR: childId=$childId periodCode=$periodCode allowEarlyTransition=$allowEarlyTransition error=$error")
         }
     }
 

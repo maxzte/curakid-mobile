@@ -1,6 +1,6 @@
 package com.misterio.curakid.core.common
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -30,14 +30,14 @@ class AppDataStore @Inject constructor(
 
     val lastLifePeriodsSync: Flow<Long> = dataStore.data
         .catch {
-            Log.e(TAG, "Error reading AppDataStore", it)
+            AppLogger.e(TAG, "Error reading AppDataStore", it)
             emit(emptyPreferences())
         }
         .map { it[lastLifePeriodsSyncKey] ?: 0L }
 
     val lastChildrenSync: Flow<Long> = dataStore.data
         .catch {
-            Log.e(TAG, "Error reading AppDataStore", it)
+            AppLogger.e(TAG, "Error reading AppDataStore", it)
             emit(emptyPreferences())
         }
         .map { it[lastChildrenSyncKey] ?: 0L }
@@ -48,7 +48,7 @@ class AppDataStore @Inject constructor(
 
     val onboardingCompleted: Flow<Boolean> = dataStore.data
         .catch {
-            Log.e(TAG, "Error reading AppDataStore", it)
+            AppLogger.e(TAG, "Error reading AppDataStore", it)
             emit(emptyPreferences())
         }
         .map { it[onboardingCompletedKey] ?: false }
@@ -56,7 +56,7 @@ class AppDataStore @Inject constructor(
 
     val notificationPermissionRequested: Flow<Boolean> = dataStore.data
         .catch {
-            Log.e(TAG, "Error reading AppDataStore", it)
+            AppLogger.e(TAG, "Error reading AppDataStore", it)
             emit(emptyPreferences())
         }
         .map { it[notificationPermissionRequestedKey] ?: false }

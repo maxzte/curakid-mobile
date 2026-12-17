@@ -1,6 +1,6 @@
 package com.misterio.curakid.feature.profile
 
-import android.util.Log
+import com.misterio.curakid.core.common.log.AppLogger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.misterio.core.domain.UiState
@@ -45,7 +45,7 @@ class ProfileViewModel @Inject constructor(
 ) : ViewModel() {
 
     init {
-        Log.i("ProfileVM", "INIT")
+        AppLogger.i("ProfileVM", "INIT")
         viewModelScope.launch {
             syncChildrenUseCase(false)
             loadUser()
