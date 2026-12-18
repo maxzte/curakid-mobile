@@ -5,9 +5,12 @@ import com.misterio.curakid.core.common.TokenManager
 import com.misterio.core.network.api.AuthApi
 import com.misterio.core.network.dto.RefreshTokenRequest
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.Authenticator
 import okhttp3.Request
 import okhttp3.Response
@@ -17,11 +20,24 @@ import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 
 @Singleton
-class TokenAuthenticator @Inject constructor(
+class TokenAuthenticator internal constructor(
     private val tokenManager: TokenManager,
     private val authApi: AuthApi,
     private val scope: CoroutineScope,
+    private val refreshTimeoutMs: Long,
 ) : Authenticator {
+
+    @Inject
+    constructor(
+        tokenManager: TokenManager,
+        authApi: AuthApi,
+        scope: CoroutineScope,
+    ) : this(
+        tokenManager = tokenManager,
+        authApi = authApi,
+        scope = scope,
+        refreshTimeoutMs = DEFAULT_REFRESH_TIMEOUT_MS,
+    )
 
     private val refreshLock = Any()
     private var refreshJob: Deferred<String?>? = null
@@ -61,10 +77,25 @@ class TokenAuthenticator @Inject constructor(
             val existingJob = refreshJob
             if (existingJob == null) {
                 AppLogger.d(TAG, "authenticate: Starting new refresh job")
-                val newJob = scope.async {
-                    performRefresh()
+                lateinit var newJob: Deferred<String?>
+                newJob = scope.async(start = CoroutineStart.LAZY) {
+                    try {
+                        withTimeout(refreshTimeoutMs) {
+                            performRefresh()
+                        }
+                    } catch (e: TimeoutCancellationException) {
+                        AppLogger.w(TAG, "authenticate: Refresh timed out after ${refreshTimeoutMs}ms", e)
+                        null
+                    } finally {
+                        synchronized(refreshLock) {
+                            if (refreshJob === newJob) {
+                                refreshJob = null
+                            }
+                        }
+                    }
                 }
                 refreshJob = newJob
+                newJob.start()
                 newJob
             } else {
                 AppLogger.d(TAG, "authenticate: Joining existing refresh job")
@@ -79,13 +110,6 @@ class TokenAuthenticator @Inject constructor(
         } catch (e: Exception) {
             AppLogger.e(TAG, "authenticate: Refresh job failed", e)
             null
-        }
-
-        // Only clear the job if we are the ones who held this specific job
-        synchronized(refreshLock) {
-            if (refreshJob == job) {
-                refreshJob = null
-            }
         }
 
         return if (newToken != null) {
@@ -150,5 +174,6 @@ class TokenAuthenticator @Inject constructor(
 
     private companion object {
         private const val TAG = "TokenAuthenticator"
+        const val DEFAULT_REFRESH_TIMEOUT_MS = 15_000L
     }
 }

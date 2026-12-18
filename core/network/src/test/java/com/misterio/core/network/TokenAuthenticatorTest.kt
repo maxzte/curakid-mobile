@@ -8,11 +8,18 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
@@ -166,5 +173,114 @@ class TokenAuthenticatorTest {
         val result = authenticator.authenticate(null, response)
 
         assertNull(result)
+    }
+
+    @Test
+    fun `authenticate returns null on refresh timeout and clears refreshJob for next attempt`() {
+        val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val timeoutAuthenticator = TokenAuthenticator(
+                tokenManager = tokenManager,
+                authApi = authApi,
+                scope = ioScope,
+                refreshTimeoutMs = 50L,
+            )
+            val request = Request.Builder()
+                .url("http://test.com")
+                .header("Authorization", "Bearer old-token")
+                .build()
+            val response = Response.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(401)
+                .message("Unauthorized")
+                .build()
+
+            every { tokenManager.currentToken } returns "old-token"
+            every { tokenManager.currentRefreshToken } returns "refresh-token"
+
+            val stalledRefresh = CompletableDeferred<RetrofitResponse<AuthResponse>>()
+            var callCount = 0
+            coEvery { authApi.refresh(any()) } coAnswers {
+                callCount++
+                if (callCount == 1) {
+                    stalledRefresh.await()
+                } else {
+                    RetrofitResponse.success(
+                        AuthResponse(
+                            accessToken = "recovered-token",
+                            refreshToken = "recovered-refresh",
+                            onboardingCompleted = true,
+                        )
+                    )
+                }
+            }
+
+            val firstResult = timeoutAuthenticator.authenticate(null, response)
+            assertNull(firstResult)
+
+            val secondResult = timeoutAuthenticator.authenticate(null, response)
+            assertEquals("Bearer recovered-token", secondResult?.header("Authorization"))
+            assertEquals(2, callCount)
+        } finally {
+            ioScope.cancel()
+        }
+    }
+
+    @Test
+    fun `concurrent 401s coalesce onto a single refresh call`() {
+        val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val concurrentAuthenticator = TokenAuthenticator(
+                tokenManager = tokenManager,
+                authApi = authApi,
+                scope = ioScope,
+                refreshTimeoutMs = 2_000L,
+            )
+            val request = Request.Builder()
+                .url("http://test.com")
+                .header("Authorization", "Bearer old-token")
+                .build()
+            val response = Response.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(401)
+                .message("Unauthorized")
+                .build()
+
+            every { tokenManager.currentToken } returns "old-token"
+            every { tokenManager.currentRefreshToken } returns "refresh-token"
+
+            val refreshStarted = CountDownLatch(1)
+            val allowRefreshFinish = CompletableDeferred<Unit>()
+            coEvery { authApi.refresh(any()) } coAnswers {
+                refreshStarted.countDown()
+                allowRefreshFinish.await()
+                RetrofitResponse.success(
+                    AuthResponse(
+                        accessToken = "new-token",
+                        refreshToken = "new-refresh",
+                        onboardingCompleted = true,
+                    )
+                )
+            }
+
+            val future1 = executor.submit<Request?> { concurrentAuthenticator.authenticate(null, response) }
+            refreshStarted.await(2, TimeUnit.SECONDS)
+            val future2 = executor.submit<Request?> { concurrentAuthenticator.authenticate(null, response) }
+            Thread.sleep(50L)
+            allowRefreshFinish.complete(Unit)
+
+            val result1 = future1.get(2, TimeUnit.SECONDS)
+            val result2 = future2.get(2, TimeUnit.SECONDS)
+
+            assertEquals("Bearer new-token", result1?.header("Authorization"))
+            assertEquals("Bearer new-token", result2?.header("Authorization"))
+            coVerify(exactly = 1) { authApi.refresh(any()) }
+        } finally {
+            executor.shutdownNow()
+            ioScope.cancel()
+        }
     }
 }
