@@ -15,11 +15,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.security.InvalidKeyException
+import java.security.UnrecoverableKeyException
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SecurityManagerTest {
@@ -84,5 +91,94 @@ class SecurityManagerTest {
 
         assertTrue(securityManager.verifyPasscode(passcode))
         assertFalse(securityManager.verifyPasscode("wrong"))
+    }
+
+    private fun generateAes256Key(): SecretKey {
+        val keyGenerator = KeyGenerator.getInstance("AES")
+        keyGenerator.init(256)
+        return keyGenerator.generateKey()
+    }
+
+    @Test
+    fun `encrypt recovers once when getOrCreateKey throws UnrecoverableKeyException`() {
+        val validKey = generateAes256Key()
+        var getKeyCalls = 0
+        var deleteKeyCalls = 0
+
+        val recoveryManager = object : SecurityManager(dataStore) {
+            override fun getOrCreateKey(): SecretKey {
+                getKeyCalls++
+                if (getKeyCalls == 1) {
+                    throw UnrecoverableKeyException("Corrupted key")
+                }
+                return validKey
+            }
+
+            override fun deleteKey() {
+                deleteKeyCalls++
+            }
+        }
+
+        val plaintext = "1234"
+        val encrypted = recoveryManager.encrypt(plaintext)
+        val decrypted = recoveryManager.decrypt(encrypted)
+
+        assertEquals(plaintext, decrypted)
+        assertEquals(1, deleteKeyCalls)
+        assertEquals(3, getKeyCalls) // 2 during encrypt (fail + retry) + 1 during decrypt
+    }
+
+    @Test
+    fun `encrypt recovers once when cipher init throws InvalidKeyException`() {
+        val invalidKey: SecretKey = SecretKeySpec(ByteArray(7), "AES")
+        val validKey = generateAes256Key()
+        var getKeyCalls = 0
+        var deleteKeyCalls = 0
+
+        val recoveryManager = object : SecurityManager(dataStore) {
+            override fun getOrCreateKey(): SecretKey {
+                getKeyCalls++
+                return if (getKeyCalls == 1) invalidKey else validKey
+            }
+
+            override fun deleteKey() {
+                deleteKeyCalls++
+            }
+        }
+
+        val plaintext = "secret-passcode"
+        val encrypted = recoveryManager.encrypt(plaintext)
+        val decrypted = recoveryManager.decrypt(encrypted)
+
+        assertEquals(plaintext, decrypted)
+        assertEquals(1, deleteKeyCalls)
+        assertEquals(3, getKeyCalls)
+    }
+
+    @Test
+    fun `encrypt does not loop infinitely when retry also fails`() {
+        var getKeyCalls = 0
+        var deleteKeyCalls = 0
+
+        val failingManager = object : SecurityManager(dataStore) {
+            override fun getOrCreateKey(): SecretKey {
+                getKeyCalls++
+                throw UnrecoverableKeyException("Persistent failure")
+            }
+
+            override fun deleteKey() {
+                deleteKeyCalls++
+            }
+        }
+
+        try {
+            failingManager.encrypt("1234")
+            fail("Expected UnrecoverableKeyException to be thrown")
+        } catch (_: UnrecoverableKeyException) {
+            // expected
+        }
+
+        assertEquals(1, deleteKeyCalls)
+        assertEquals(2, getKeyCalls)
     }
 }

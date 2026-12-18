@@ -1,6 +1,7 @@
 package com.misterio.curakid.core.common
 
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.datastore.core.DataStore
@@ -12,7 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
+import java.security.InvalidKeyException
 import java.security.KeyStore
+import java.security.UnrecoverableKeyException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -102,6 +105,24 @@ open class SecurityManager @Inject constructor(
     }
 
     open fun encrypt(data: String): String {
+        return try {
+            encryptOnce(data)
+        } catch (e: UnrecoverableKeyException) {
+            recoverAndRetryEncrypt(data, e)
+        } catch (e: KeyPermanentlyInvalidatedException) {
+            recoverAndRetryEncrypt(data, e)
+        } catch (e: InvalidKeyException) {
+            recoverAndRetryEncrypt(data, e)
+        }
+    }
+
+    private fun recoverAndRetryEncrypt(data: String, cause: Exception): String {
+        AppLogger.w("SecurityManager", "KeyStore key unusable during encrypt; deleting and retrying once", cause)
+        deleteKey()
+        return encryptOnce(data)
+    }
+
+    private fun encryptOnce(data: String): String {
         val cipher = Cipher.getInstance(transformation)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encryptedBytes = cipher.doFinal(data.toByteArray())
@@ -132,7 +153,7 @@ open class SecurityManager @Inject constructor(
         return String(cipher.doFinal(encryptedBytes))
     }
 
-    private fun getOrCreateKey(): SecretKey {
+    protected open fun getOrCreateKey(): SecretKey {
         val keyStore = KeyStore.getInstance(provider)
         keyStore.load(null)
 
@@ -150,5 +171,13 @@ open class SecurityManager @Inject constructor(
 
         keyGenerator.init(spec)
         return keyGenerator.generateKey()
+    }
+
+    protected open fun deleteKey() {
+        val keyStore = KeyStore.getInstance(provider)
+        keyStore.load(null)
+        if (keyStore.containsAlias(alias)) {
+            keyStore.deleteEntry(alias)
+        }
     }
 }
