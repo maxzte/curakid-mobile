@@ -1,6 +1,7 @@
 package com.misterio.core.network.di
 
 import com.misterio.core.network.AuthInterceptor
+import com.misterio.core.network.CertificatePinnerFactory
 import com.misterio.core.network.TokenAuthenticator
 import com.misterio.core.network.api.AiApi
 import com.misterio.core.network.api.AssessmentApi
@@ -17,6 +18,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import okhttp3.CertificatePinner
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -56,13 +58,22 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    fun provideCertificatePinner(): CertificatePinner? =
+        CertificatePinnerFactory.create(BASE_URL, BuildConfig.API_CERT_PINS)
+
+    @Provides
+    @Singleton
     @Named("AuthClient")
-    fun provideAuthOkHttpClient(loggingInterceptor: HttpLoggingInterceptor): OkHttpClient {
+    fun provideAuthOkHttpClient(
+        loggingInterceptor: HttpLoggingInterceptor,
+        certificatePinner: CertificatePinner?
+    ): OkHttpClient {
         return OkHttpClient.Builder()
             .connectTimeout(30L, TimeUnit.SECONDS)
             .writeTimeout(30L, TimeUnit.SECONDS)
             .readTimeout(30L, TimeUnit.SECONDS)
             .addInterceptor(loggingInterceptor)
+            .apply { certificatePinner?.let(::certificatePinner) }
             .build()
     }
 
@@ -82,7 +93,8 @@ object NetworkModule {
     fun provideOkHttpClient(
         loggingInterceptor: HttpLoggingInterceptor,
         authInterceptor: AuthInterceptor,
-        tokenAuthenticator: TokenAuthenticator
+        tokenAuthenticator: TokenAuthenticator,
+        certificatePinner: CertificatePinner?
     ): OkHttpClient {
         return OkHttpClient.Builder()
             .connectTimeout(30L, TimeUnit.SECONDS)
@@ -92,6 +104,7 @@ object NetworkModule {
             .addInterceptor(loggingInterceptor)
             .addInterceptor(authInterceptor)
             .authenticator(tokenAuthenticator)
+            .apply { certificatePinner?.let(::certificatePinner) }
             .build()
     }
 
