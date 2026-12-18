@@ -294,4 +294,26 @@ class DevelopmentViewModelTest {
             completeLifePeriodUseCase(testChildId, "PERIOD_0_3", false)
         }
     }
+
+    @Test
+    fun `completePeriod aborts and surfaces error when pending draft save fails`() = runTest(testDispatcher) {
+        coEvery { saveAssessmentDraftUseCase(any(), any(), any(), any()) } returns Result.failure(
+            IllegalStateException("db write failed")
+        )
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        // Queue a pending answer without advancing past the 1000ms debounce
+        viewModel.onAnswerSelected(questionId, optionYes.id)
+        viewModel.completePeriod(allowEarlyTransition = true)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertNotNull(viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isCompleted)
+        coVerify(exactly = 0) {
+            completeLifePeriodUseCase(any(), any(), any())
+        }
+    }
 }

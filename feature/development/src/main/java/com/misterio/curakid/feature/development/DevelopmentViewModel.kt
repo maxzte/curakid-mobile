@@ -222,9 +222,8 @@ class DevelopmentViewModel @Inject constructor(
         var shouldTriggerSave = false
         _uiState.update { state ->
             val result = DevelopmentStateReducer.applyAnswerSelection(state, questionId, optionId)
-                ?: return@update state
-            shouldTriggerSave = result.shouldTriggerAutoSave
-            result.state
+            shouldTriggerSave = result?.shouldTriggerAutoSave ?: false
+            result?.state ?: state
         }
         if (shouldTriggerSave) {
             _saveTrigger.tryEmit(Unit)
@@ -280,13 +279,23 @@ class DevelopmentViewModel @Inject constructor(
             }
 
             val state = _uiState.value
-            state.pendingAnswers.forEach { (qId, pending) ->
-                completionCoordinator.saveDraft(
+            for ((qId, pending) in state.pendingAnswers) {
+                val saveResult = completionCoordinator.saveDraft(
                     periodId = period.id,
                     childId = childId,
                     skillAssessmentId = state.answers.find { it.questionId == qId }?.assessmentId,
                     answer = pending
                 )
+                saveResult.onFailure { error ->
+                    AppLogger.e(TAG, "completePeriod: Failed to flush pending draft for question=$qId", error)
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            error = DomainError.fromThrowable(error)
+                        )
+                    }
+                    return@launch
+                }
             }
 
             val result = completionCoordinator.completePeriod(childId, period.code, allowEarlyTransition)
