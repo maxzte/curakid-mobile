@@ -3,6 +3,7 @@
 package com.misterio.curakid.feature.calendar
 
 import com.misterio.curakid.core.common.log.AppLogger
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.misterio.core.domain.UiState
@@ -55,16 +56,18 @@ class CalendarViewModel @AssistedInject constructor(
     private val updateEventUseCase: UpdateEventUseCase,
     private val deleteEventUseCase: DeleteEventUseCase,
     private val getEventQuickPreviewUseCase: GetEventQuickPreviewUseCase,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val _selectedMonth = MutableStateFlow(LocalDate.now().withDayOfMonth(1))
-    private val _selectedDate = MutableStateFlow(LocalDate.now())
-    private val _isEventSheetOpen = MutableStateFlow(false)
+    private val restoredState = CalendarSavedState.restore(savedStateHandle)
+    private val _selectedMonth = MutableStateFlow(restoredState.selectedMonth)
+    private val _selectedDate = MutableStateFlow(restoredState.selectedDate)
+    private val _isEventSheetOpen = MutableStateFlow(restoredState.isEventSheetOpen)
     private val _isEventsExpanded = MutableStateFlow(false)
-    private val _eventForm = MutableStateFlow(EventFormState())
+    private val _eventForm = MutableStateFlow(restoredState.eventForm)
     private val _toastMessage = Channel<UiText>(Channel.BUFFERED)
     val toastMessage = _toastMessage.receiveAsFlow()
-    private var eventIdHandled = false
+    private var eventIdHandled = restoredState.eventIdHandled
     private val _sheetClosed = Channel<Unit>(Channel.BUFFERED)
     val sheetClosed = _sheetClosed.receiveAsFlow()
 
@@ -111,7 +114,7 @@ class CalendarViewModel @AssistedInject constructor(
             }
         }
 
-        if (eventId != null) {
+        if (eventId != null && !eventIdHandled) {
             loadAndEditEvent(eventId)
         }
     }
@@ -131,9 +134,10 @@ class CalendarViewModel @AssistedInject constructor(
             val event = allEvents.mapNotNull { events -> events.find { it.id == eventId } }.first()
             if (!eventIdHandled) {
                 eventIdHandled = true
+                CalendarSavedState.saveEventIdHandled(savedStateHandle, true)
                 val eventDate = event.date.toLocalDate()
-                _selectedDate.update { eventDate }
-                _selectedMonth.update { eventDate.withDayOfMonth(1) }
+                updateSelectedDate(eventDate)
+                updateSelectedMonth(eventDate.withDayOfMonth(1))
                 onEditEvent(event)
             }
         }
@@ -201,8 +205,29 @@ class CalendarViewModel @AssistedInject constructor(
         )
     }
 
-    fun onDateSelected(date: LocalDate) {
+    private fun updateSelectedDate(date: LocalDate) {
         _selectedDate.update { date }
+        CalendarSavedState.saveSelectedDate(savedStateHandle, date)
+    }
+
+    private fun updateSelectedMonth(date: LocalDate) {
+        val normalized = date.withDayOfMonth(1)
+        _selectedMonth.update { normalized }
+        CalendarSavedState.saveSelectedMonth(savedStateHandle, normalized)
+    }
+
+    private fun updateSheetOpen(isOpen: Boolean) {
+        _isEventSheetOpen.update { isOpen }
+        CalendarSavedState.saveSheetOpen(savedStateHandle, isOpen)
+    }
+
+    private fun updateEventForm(form: EventFormState) {
+        _eventForm.update { form }
+        CalendarSavedState.saveEventForm(savedStateHandle, form)
+    }
+
+    fun onDateSelected(date: LocalDate) {
+        updateSelectedDate(date)
         _isEventsExpanded.update { false }
     }
 
@@ -211,17 +236,17 @@ class CalendarViewModel @AssistedInject constructor(
     }
 
     fun onMonthChanged(date: LocalDate) {
-        _selectedMonth.update { date }
+        updateSelectedMonth(date)
     }
 
     fun onOpenEventSheet() {
-        _isEventSheetOpen.update { true }
+        updateSheetOpen(true)
         val initialDateTime = computeInitialEventDateTime(_selectedDate.value)
-        _eventForm.update { EventFormState(date = initialDateTime) }
+        updateEventForm(EventFormState(date = initialDateTime))
     }
 
     fun onEditEvent(event: Event) {
-        _eventForm.update {
+        updateEventForm(
             EventFormState(
                 id = event.id,
                 title = event.title,
@@ -231,13 +256,15 @@ class CalendarViewModel @AssistedInject constructor(
                 description = event.description,
                 status = event.status
             )
-        }
-        _isEventSheetOpen.update { true }
+        )
+        updateSheetOpen(true)
     }
 
     fun onCloseEventSheet() {
-        _isEventSheetOpen.update { false }
+        updateSheetOpen(false)
+        updateEventForm(EventFormState(date = _selectedDate.value.atStartOfDay()))
         eventIdHandled = true
+        CalendarSavedState.saveEventIdHandled(savedStateHandle, true)
         viewModelScope.launch {
             _sheetClosed.send(Unit)
         }
@@ -259,7 +286,7 @@ class CalendarViewModel @AssistedInject constructor(
     }
 
     fun onEventFormChange(form: EventFormState) {
-        _eventForm.update { form }
+        updateEventForm(form)
     }
 
     fun onSaveEvent() {

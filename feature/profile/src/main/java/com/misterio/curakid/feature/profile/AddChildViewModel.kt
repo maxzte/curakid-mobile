@@ -1,5 +1,6 @@
 package com.misterio.curakid.feature.profile
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.misterio.core.domain.UiState
@@ -16,10 +17,16 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AddChildViewModel @Inject constructor(
-    private val addChildUseCase: AddChildUseCase
+    private val addChildUseCase: AddChildUseCase,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val _formState = MutableStateFlow(AddChildFormState())
+    internal constructor(addChildUseCase: AddChildUseCase) : this(
+        addChildUseCase = addChildUseCase,
+        savedStateHandle = SavedStateHandle(),
+    )
+
+    private val _formState = MutableStateFlow(AddChildSavedState.restore(savedStateHandle))
     val formState = _formState.asStateFlow()
 
     private val _uiState = MutableStateFlow<UiState<Unit>>(UiState.Initial)
@@ -28,28 +35,36 @@ class AddChildViewModel @Inject constructor(
     private val _navigationEvent = Channel<Unit>(Channel.BUFFERED)
     val navigationEvent = _navigationEvent.receiveAsFlow()
 
+    private fun updateForm(transform: (AddChildFormState) -> AddChildFormState) {
+        _formState.update { current ->
+            transform(current).also { updated ->
+                AddChildSavedState.save(savedStateHandle, updated)
+            }
+        }
+    }
+
     fun onNameChange(name: String) {
-        _formState.update { it.copy(name = name) }
+        updateForm { it.copy(name = name) }
     }
 
     fun onBirthDateChange(millis: Long) {
-        _formState.update { it.copy(birthDateMillis = millis) }
+        updateForm { it.copy(birthDateMillis = millis) }
     }
 
     fun onGenderChange(gender: Gender) {
-        _formState.update { it.copy(gender = gender) }
+        updateForm { it.copy(gender = gender) }
     }
 
     fun onPrematureChange(isPremature: Boolean) {
-        _formState.update { it.copy(isPremature = isPremature) }
+        updateForm { it.copy(isPremature = isPremature) }
     }
 
     fun onGestationalWeeksChange(weeks: Int) {
-        _formState.update { it.copy(gestationalWeeks = weeks) }
+        updateForm { it.copy(gestationalWeeks = weeks) }
     }
 
     fun onItemsChange(category: MedicalCategory, items: List<String>) {
-        _formState.update { state ->
+        updateForm { state ->
             when (category) {
                 MedicalCategory.ALLERGIES -> state.copy(allergies = items)
                 MedicalCategory.CHRONIC -> state.copy(chronicDiseases = items)

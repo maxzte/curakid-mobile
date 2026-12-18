@@ -1,5 +1,6 @@
 package com.misterio.curakid.feature.calendar
 
+import androidx.lifecycle.SavedStateHandle
 import com.misterio.core.domain.UiState
 import com.misterio.core.domain.model.Child
 import com.misterio.core.domain.model.Event
@@ -71,7 +72,10 @@ class CalendarViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(eventId: UUID? = null): CalendarViewModel {
+    private fun createViewModel(
+        eventId: UUID? = null,
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    ): CalendarViewModel {
         return CalendarViewModel(
             eventId = eventId,
             getChildUseCase = getChildUseCase,
@@ -81,6 +85,7 @@ class CalendarViewModelTest {
             updateEventUseCase = updateEventUseCase,
             deleteEventUseCase = deleteEventUseCase,
             getEventQuickPreviewUseCase = getEventQuickPreviewUseCase,
+            savedStateHandle = savedStateHandle,
         )
     }
 
@@ -300,5 +305,80 @@ class CalendarViewModelTest {
 
         job.cancel()
         toastJob.cancel()
+    }
+
+    @Test
+    fun `restores selectedDate, selectedMonth, open sheet, and eventForm from SavedStateHandle after process death`() = runTest(testDispatcher) {
+        every { getChildUseCase() } returns flowOf(sampleChild)
+        every { getEventsUseCase(sampleChild.id) } returns flowOf(emptyList())
+
+        val handle = SavedStateHandle()
+        val targetDate = LocalDate.of(2026, 6, 15)
+        val targetMonth = LocalDate.of(2026, 6, 1)
+        val formDateTime = LocalDateTime.of(2026, 6, 15, 14, 30)
+        val eventUuid = UUID.randomUUID()
+
+        val vm1 = createViewModel(savedStateHandle = handle)
+        vm1.onMonthChanged(targetMonth)
+        vm1.onDateSelected(targetDate)
+        vm1.onOpenEventSheet()
+        vm1.onEventFormChange(
+            EventFormState(
+                id = eventUuid,
+                title = "Педіатр",
+                type = EventType.DOCTOR,
+                date = formDateTime,
+                location = "Клініка Добробут",
+                description = "Плановий огляд",
+                status = EventStatus.PLANNED,
+            )
+        )
+
+        val vm2 = createViewModel(savedStateHandle = handle)
+        val job = launch { vm2.uiState.collect {} }
+        advanceUntilIdle()
+
+        val restored = (vm2.uiState.value as UiState.Success).data
+        assertEquals(targetMonth, restored.selectedMonth)
+        assertEquals(targetDate, restored.selectedDate)
+        assertTrue(restored.isEventSheetOpen)
+        assertEquals(eventUuid, restored.eventForm.id)
+        assertEquals("Педіатр", restored.eventForm.title)
+        assertEquals(EventType.DOCTOR, restored.eventForm.type)
+        assertEquals(formDateTime, restored.eventForm.date)
+        assertEquals("Клініка Добробут", restored.eventForm.location)
+        assertEquals("Плановий огляд", restored.eventForm.description)
+        assertEquals(EventStatus.PLANNED, restored.eventForm.status)
+
+        job.cancel()
+    }
+
+    @Test
+    fun `falls back safely when SavedStateHandle contains corrupted date or enum values`() = runTest(testDispatcher) {
+        every { getChildUseCase() } returns flowOf(sampleChild)
+        every { getEventsUseCase(sampleChild.id) } returns flowOf(emptyList())
+
+        val handle = SavedStateHandle(
+            mapOf(
+                CalendarSavedState.KEY_SELECTED_MONTH to "not-a-date",
+                CalendarSavedState.KEY_SELECTED_DATE to "bad-date",
+                CalendarSavedState.KEY_FORM_ID to "not-a-uuid",
+                CalendarSavedState.KEY_FORM_TYPE to "UNKNOWN_TYPE",
+                CalendarSavedState.KEY_FORM_STATUS to "UNKNOWN_STATUS",
+                CalendarSavedState.KEY_FORM_DATE to "bad-datetime",
+            )
+        )
+
+        val vm = createViewModel(savedStateHandle = handle)
+        val job = launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+
+        val restored = (vm.uiState.value as UiState.Success).data
+        assertEquals(LocalDate.now().withDayOfMonth(1), restored.selectedMonth)
+        assertEquals(LocalDate.now(), restored.selectedDate)
+        assertEquals(EventType.USER, restored.eventForm.type)
+        assertEquals(EventStatus.PLANNED, restored.eventForm.status)
+
+        job.cancel()
     }
 }

@@ -1,5 +1,6 @@
 package com.misterio.curakid.feature.profile
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.misterio.core.domain.UiState
 import com.misterio.core.domain.model.Gender
@@ -202,5 +203,38 @@ class AddChildViewModelTest {
                 specialFeatures = emptyList()
             )
         }
+    }
+
+    @Test
+    fun `restores formState from SavedStateHandle after process death`() {
+        val handle = SavedStateHandle()
+        val birthMillis = LocalDate.of(2024, 3, 10)
+            .atStartOfDay(ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+
+        val vm1 = AddChildViewModel(addChildUseCase, handle)
+        vm1.onNameChange("Софія")
+        vm1.onBirthDateChange(birthMillis)
+        vm1.onGenderChange(Gender.FEMALE)
+        vm1.onPrematureChange(true)
+        vm1.onGestationalWeeksChange(34)
+        vm1.onItemsChange(MedicalCategory.ALLERGIES, listOf("peanut"))
+        vm1.onItemsChange(MedicalCategory.CHRONIC, listOf("asthma"))
+        vm1.onItemsChange(MedicalCategory.PAST, listOf("flu"))
+        vm1.onItemsChange(MedicalCategory.FEATURES, listOf("twins"))
+
+        val vm2 = AddChildViewModel(addChildUseCase, handle)
+
+        assertEquals(vm1.formState.value, vm2.formState.value)
+    }
+
+    @Test
+    fun `falls back to defaults when SavedStateHandle contains invalid gender string`() {
+        val handle = SavedStateHandle(mapOf(AddChildSavedState.KEY_GENDER to "INVALID_GENDER"))
+
+        val restored = AddChildViewModel(addChildUseCase, handle)
+
+        assertEquals(Gender.MALE, restored.formState.value.gender)
     }
 }
