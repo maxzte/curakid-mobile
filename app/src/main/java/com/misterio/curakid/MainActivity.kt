@@ -138,15 +138,22 @@ class MainActivity : FragmentActivity() {
 }
 
 /**
- * Decides whether FLAG_SECURE must stay on. Fail-closed while the start destination is unresolved.
+ * Decides whether FLAG_SECURE must stay on. Fail-closed while the start destination is unresolved,
+ * on passcode/sensitive screens, or on authenticated routes when passcode protection is enabled.
  */
-internal fun isSensitiveDestination(startDestination: Route?, currentEntry: NavKey?): Boolean =
+internal fun isSensitiveDestination(
+    startDestination: Route?,
+    currentEntry: NavKey?,
+    isPasscodeEnabled: Boolean = false,
+): Boolean =
     when (startDestination) {
         null -> true
         is Route.Passcode -> true
-        Route.HomeRoot -> currentEntry is Route.Passcode ||
+        Route.HomeRoot -> isPasscodeEnabled ||
+                currentEntry is Route.Passcode ||
                 currentEntry is Route.AiReport ||
                 currentEntry is Route.Chat
+        Route.RegisterChild -> isPasscodeEnabled
         else -> false
     }
 
@@ -155,6 +162,7 @@ fun MainNavigation(
     viewModel: MainViewModel
 ) {
     val startDestination by viewModel.startDestination.collectAsStateWithLifecycle()
+    val isPasscodeEnabled by viewModel.isPasscodeEnabled.collectAsStateWithLifecycle()
     val isConnected by viewModel.isConnected.collectAsStateWithLifecycle(initialValue = true)
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle(initialValue = false)
     val hasPermanentSyncFailure by viewModel.hasPermanentSyncFailure.collectAsStateWithLifecycle(initialValue = false)
@@ -207,9 +215,9 @@ fun MainNavigation(
     val currentStack = navigationState.backStacks[navigationState.topLevelRoute] ?: emptyList()
     val currentEntry = currentStack.lastOrNull()
 
-    // Secure sensitive screens (medical reports, chat, passcode) against screen recording / recent task snapshots
-    LaunchedEffect(startDestination, currentEntry) {
-        val isSensitiveScreen = isSensitiveDestination(startDestination, currentEntry)
+    // Secure sensitive screens (medical reports, chat, passcode, or authenticated flows with passcode enabled) against screen recording / recent task snapshots
+    LaunchedEffect(startDestination, currentEntry, isPasscodeEnabled) {
+        val isSensitiveScreen = isSensitiveDestination(startDestination, currentEntry, isPasscodeEnabled)
         (context as? android.app.Activity)?.window?.let { window ->
             if (isSensitiveScreen) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

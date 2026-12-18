@@ -77,10 +77,17 @@ class MainViewModel @Inject constructor(
         _pendingReportId.value = null
     }
 
+    val isPasscodeEnabled: StateFlow<Boolean> =
+        getIsPasscodeEnabledUseCase().stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = true
+        )
+
     val startDestination: StateFlow<Route?> =
         combine(
             getAuthStateUseCase(),
-            getIsPasscodeEnabledUseCase(),
+            isPasscodeEnabled,
             passcodeUnlocked
         ) { authState, isPasscodeEnabled, unlocked ->
             if (isPasscodeEnabled && !unlocked) {

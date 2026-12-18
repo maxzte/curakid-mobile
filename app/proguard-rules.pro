@@ -40,7 +40,3 @@
 # Room Database
 -keep class * extends androidx.room.RoomDatabase
 -dontwarn androidx.room.paging.**
--keep class com.misterio.core.database.entity.** { *; }
-
-# Domain Models
--keep class com.misterio.core.domain.model.** { *; }

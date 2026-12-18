@@ -47,6 +47,14 @@ class MainNavigationSecurityAndTabsTest {
     }
 
     @Test
+    fun `isSensitiveDestination keeps FLAG_SECURE enabled on authenticated routes when passcode is enabled`() {
+        assertTrue(isSensitiveDestination(Route.HomeRoot, Route.HomeRoot, isPasscodeEnabled = true))
+        assertTrue(isSensitiveDestination(Route.HomeRoot, Route.Settings, isPasscodeEnabled = true))
+        assertTrue(isSensitiveDestination(Route.RegisterChild, Route.HomeRoot, isPasscodeEnabled = true))
+        assertFalse(isSensitiveDestination(Route.Login, Route.HomeRoot, isPasscodeEnabled = true))
+    }
+
+    @Test
     fun `toBottomTabOrNull maps root routes including parameterized CalendarRoot`() {
         assertEquals(BottomTab.HOME, Route.HomeRoot.toBottomTabOrNull())
         assertEquals(BottomTab.CALENDAR, Route.CalendarRoot.DEFAULT.toBottomTabOrNull())
