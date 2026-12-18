@@ -42,6 +42,8 @@ internal fun <T> mapToDomainError(response: Response<T>): DomainError {
         response.errorBody()?.string()
     } catch (_: IOException) {
         null
+    } catch (_: IllegalStateException) {
+        null
     }
     val extractedMessage = errorBodyStr?.let { body ->
         try {

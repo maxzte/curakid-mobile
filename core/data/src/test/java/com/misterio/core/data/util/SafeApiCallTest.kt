@@ -2,8 +2,11 @@ package com.misterio.core.data.util
 
 import com.misterio.core.domain.model.DomainError
 import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.BufferedSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,5 +62,17 @@ class SafeApiCallTest {
         val error = result.exceptionOrNull()
         assertTrue(error is DomainError.ServerUnreachableError)
         assertTrue((error as DomainError).isTransient)
+    }
+
+    @Test
+    fun `maps HTTP status even when reading errorBody throws IllegalStateException`() = runTest {
+        val throwingBody = object : ResponseBody() {
+            override fun contentType(): MediaType? = null
+            override fun contentLength(): Long = -1L
+            override fun source(): BufferedSource = throw IllegalStateException("closed")
+        }
+        val result = safeApiCall<String> { Response.error(401, throwingBody) }
+        val error = result.exceptionOrNull()
+        assertTrue(error is DomainError.AuthenticationError)
     }
 }
