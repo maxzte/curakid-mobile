@@ -111,8 +111,12 @@ class GrowthChartCalculatorTest {
     fun `resolveAutoPeriodLabel returns matching period or falls back to 0-72`() {
         val periods = listOf("0-3", "3-12", "12-24")
 
+        assertEquals("0-3", GrowthChartCalculator.resolveAutoPeriodLabel(0.0, periods))
+        assertEquals("0-3", GrowthChartCalculator.resolveAutoPeriodLabel(3.0, periods))
         assertEquals("3-12", GrowthChartCalculator.resolveAutoPeriodLabel(6.5, periods))
+        assertEquals("12-24", GrowthChartCalculator.resolveAutoPeriodLabel(24.0, periods))
         assertEquals("0-72", GrowthChartCalculator.resolveAutoPeriodLabel(40.0, periods))
+        assertEquals("0-72", GrowthChartCalculator.resolveAutoPeriodLabel(6.0, emptyList()))
     }
 
     @Test
@@ -134,15 +138,34 @@ class GrowthChartCalculatorTest {
         val short = measurement(weight = 8.0, height = 70.0)
         val noWeight = measurement(weight = null, height = 75.0)
         val headOnly = measurement(weight = null, height = null).copy(headCirc = 44.0)
+        val tooOld = measurement(weight = 22.0, height = 118.0).copy(date = LocalDateTime.of(2031, 1, 1, 12, 0))
 
         val wfh = GrowthChartCalculator.filterAndSortChartMeasurements(
             child = child,
-            measurements = listOf(tall, noWeight, short, headOnly),
+            measurements = listOf(tall, noWeight, short, headOnly, tooOld),
             chartType = GrowthChartType.WeightForHeight,
             autoPeriodLabel = "0-12",
             lifePeriods = listOf("0-12")
         )
         assertEquals(listOf(short.id, tall.id), wfh.map { it.id })
+
+        val hfa = GrowthChartCalculator.filterAndSortChartMeasurements(
+            child = child,
+            measurements = listOf(noWeight, headOnly),
+            chartType = GrowthChartType.HeightForAge,
+            autoPeriodLabel = "0-12",
+            lifePeriods = listOf("0-12")
+        )
+        assertEquals(listOf(noWeight.id), hfa.map { it.id })
+
+        val bmi = GrowthChartCalculator.filterAndSortChartMeasurements(
+            child = child,
+            measurements = listOf(tall, noWeight, headOnly),
+            chartType = GrowthChartType.BMI,
+            autoPeriodLabel = "0-12",
+            lifePeriods = listOf("0-12")
+        )
+        assertEquals(listOf(tall.id), bmi.map { it.id })
 
         val hc = GrowthChartCalculator.filterAndSortChartMeasurements(
             child = child,
@@ -172,7 +195,7 @@ class GrowthChartCalculatorTest {
     }
 
     @Test
-    fun `buildMeasurementByXMap returns empty for null child and maps WFH by height`() {
+    fun `buildMeasurementByXMap returns empty for null child and skips non-positive WFH height`() {
         assertTrue(
             GrowthChartCalculator.buildMeasurementByXMap(
                 child = null,
@@ -183,22 +206,55 @@ class GrowthChartCalculatorTest {
             ).isEmpty()
         )
 
-        val item = measurement(weight = 8.0, height = 70.0)
+        val valid = measurement(weight = 8.0, height = 70.0)
+        val zeroHeight = measurement(weight = 7.0, height = 0.0)
+        val nullHeight = measurement(weight = 7.0, height = null)
         val map = GrowthChartCalculator.buildMeasurementByXMap(
             child = child,
-            chartData = listOf(item),
+            chartData = listOf(zeroHeight, nullHeight, valid),
             chartType = GrowthChartType.WeightForHeight,
             autoPeriodLabel = "0-12",
             lifePeriods = listOf("0-12")
         )
-        assertEquals(item, map[70.0])
+        assertEquals(mapOf(70.0 to valid), map)
     }
 
     @Test
-    fun `findNearestMarkerX matches within tolerance and returns null otherwise`() {
+    fun `buildMeasurementByXMap matches computeChartData x for age-based and premature negative days`() {
+        val recentBirthDate = LocalDate.now().minusMonths(6)
+        val premature = child.copy(birthDate = recentBirthDate, isPremature = true, gestationalWeeks = 34)
+        val earlyMeasurement = measurement(weight = 3.2, height = 50.0)
+            .copy(date = recentBirthDate.plusDays(10).atTime(12, 0))
+        val periods = listOf("0-12")
+
+        val computed = GrowthChartCalculator.computeChartData(
+            child = premature,
+            chartData = listOf(earlyMeasurement),
+            norms = emptyList(),
+            chartType = GrowthChartType.WeightForAge,
+            autoPeriodLabel = "0-12",
+            lifePeriods = periods
+        )
+        val map = GrowthChartCalculator.buildMeasurementByXMap(
+            child = premature,
+            chartData = listOf(earlyMeasurement),
+            chartType = GrowthChartType.WeightForAge,
+            autoPeriodLabel = "0-12",
+            lifePeriods = periods
+        )
+
+        val plottedX = computed.filteredChildPoints.single().first
+        assertTrue(plottedX < 0.0)
+        assertEquals(earlyMeasurement, map[plottedX])
+    }
+
+    @Test
+    fun `findNearestMarkerX matches within tolerance and returns null for boundary or empty keys`() {
         val keys = setOf(1.0, 2.5, 4.0)
 
         assertEquals(2.5, GrowthChartCalculator.findNearestMarkerX(2.55, keys))
+        assertNull(GrowthChartCalculator.findNearestMarkerX(2.6, keys))
         assertNull(GrowthChartCalculator.findNearestMarkerX(3.2, keys))
+        assertNull(GrowthChartCalculator.findNearestMarkerX(2.5, emptySet()))
     }
 }

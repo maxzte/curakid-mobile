@@ -63,6 +63,8 @@ object GrowthChartCalculator {
         lifePeriods: List<String>,
         maxAgeMonths: Double = 72.0
     ): List<Measurement> {
+        if (child == null) return emptyList()
+
         val baseData = when (chartType) {
             GrowthChartType.WeightForAge -> measurements.filter { it.weight != null }
             GrowthChartType.HeightForAge -> measurements.filter { it.height != null }
@@ -70,8 +72,6 @@ object GrowthChartCalculator {
             GrowthChartType.BMI -> measurements.filter { it.weight != null && it.height != null }
             GrowthChartType.HeadCircumference -> measurements.filter { it.headCirc != null }
         }
-
-        if (child == null) return emptyList()
 
         val filtered = if (chartType == GrowthChartType.WeightForHeight) {
             baseData.filter { m ->
@@ -105,12 +105,15 @@ object GrowthChartCalculator {
         val period = parsePeriod(autoPeriodLabel, lifePeriods)
         val xUnitScale = getXScale(isWfh, period)
 
-        return chartData.associateBy { m ->
-            if (isWfh) {
-                m.height ?: 0.0
-            } else {
-                val days = AgeCalculator.calculateAgeInDays(child.effectiveBirthDate, m.date.toLocalDate()).toDouble()
-                roundForChart((days - (period.start * 30.44)) / xUnitScale)
+        return buildMap {
+            for (m in chartData) {
+                val x = if (isWfh) {
+                    m.height?.takeIf { it > 0.0 } ?: continue
+                } else {
+                    val days = ChronoUnit.DAYS.between(child.effectiveBirthDate, m.date.toLocalDate()).toDouble()
+                    (days - (period.start * 30.44)) / xUnitScale
+                }
+                put(roundForChart(x), m)
             }
         }
     }

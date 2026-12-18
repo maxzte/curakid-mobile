@@ -87,7 +87,7 @@ val jacocoFileFilter = listOf(
     "**/*_Factory.*", "**/*_MembersInjector.*", "**/*_HiltModules*.*",
     "**/*Module_*Factory.*", "**/*_Provide*Factory.*",
     "**/*_Impl.*", "**/*_Impl$*.*",
-    "**/hilt_aggregated_deps/**", "**/dagger/**", "**/Dagger*.*"
+    "**/hilt_aggregated_deps/**", "**/dagger/hilt/**", "**/Dagger*.*"
 )
 
 fun Project.jacocoDebugClasses(leafProjects: List<Project>) = leafProjects.map { subproject ->
