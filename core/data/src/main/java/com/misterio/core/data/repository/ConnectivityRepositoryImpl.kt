@@ -17,7 +17,7 @@ import javax.inject.Singleton
 
 @Singleton
 class ConnectivityRepositoryImpl @Inject constructor(
-    @param:ApplicationContext private val context: Context
+    @ApplicationContext context: Context
 ) : ConnectivityRepository {
 
     private val connectivityManager =

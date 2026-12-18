@@ -4,7 +4,6 @@ import com.misterio.core.domain.model.Event
 import com.misterio.core.domain.model.EventStatus
 import com.misterio.core.domain.model.EventType
 import com.misterio.core.domain.model.VaccineType
-import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
 

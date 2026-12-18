@@ -55,9 +55,7 @@ import kotlin.math.abs
 
 @Composable
 fun ChildDetailsScreen(
-    lifePeriods: List<String>,
-    onBack: () -> Unit = {},
-    onViewAiReport: () -> Unit = {}
+    lifePeriods: List<String>
 ) {
     val viewModel: ChildDetailsViewModel = hiltViewModel()
 

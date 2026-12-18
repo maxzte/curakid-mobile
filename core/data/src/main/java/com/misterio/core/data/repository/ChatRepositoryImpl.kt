@@ -7,7 +7,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.data.util.safeApiCall
 import com.misterio.core.database.dao.ChatDao
 import com.misterio.core.database.entity.ChatMessageEntity

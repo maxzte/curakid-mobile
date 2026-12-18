@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.misterio.core.domain.model.Event
 import com.misterio.core.domain.model.EventStatus
@@ -180,9 +179,7 @@ fun CuraKidEventCard(
 fun EventListItem(
     event: Event,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    dotSize: Dp = 10.dp,
-    padding: Dp = 16.dp
+    modifier: Modifier = Modifier
 ) {
     CuraKidEventCard(
         event = event,

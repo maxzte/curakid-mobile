@@ -14,7 +14,7 @@ import java.util.UUID
 
 @HiltViewModel(assistedFactory = VaccineDetailsViewModel.Factory::class)
 class VaccineDetailsViewModel @AssistedInject constructor(
-    @Assisted("eventId") private val eventId: UUID,
+    @Assisted("eventId") eventId: UUID,
     getVaccineEventByIdUseCase: GetVaccineEventByIdUseCase,
 ) : ViewModel() {
 

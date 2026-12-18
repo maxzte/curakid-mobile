@@ -69,14 +69,12 @@ fun EntryProviderScope<NavKey>.profileEntry(
     onAddChild: () -> Unit,
     onSettingsOpen: () -> Unit,
     onBack: () -> Unit,
-    onChatClick: () -> Unit,
     onNavigateToPasscode: (PasscodeMode) -> Unit,
 ) {
     entry<Route.ProfileRoot> {
         ProfileScreen(
             onAddChild = onAddChild,
-            onSettingsOpen = onSettingsOpen,
-            onChatClick = onChatClick
+            onSettingsOpen = onSettingsOpen
         )
     }
     entry<Route.Settings> {
@@ -106,9 +104,7 @@ fun EntryProviderScope<NavKey>.growthEntry(
     }
     entry<Route.ChildDetails> {
         ChildDetailsScreen(
-            onBack = onBack,
-            lifePeriods = it.lifePeriods,
-            onViewAiReport = { }
+            lifePeriods = it.lifePeriods
         )
     }
     entry<Route.AiReport> { key ->

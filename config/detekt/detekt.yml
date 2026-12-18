@@ -11,7 +11,7 @@ style:
   ReturnCount:
     active: false
   WildcardImport:
-    active: false
+    active: true
   NewLineAtEndOfFile:
     active: false
   LoopWithTooManyJumpStatements:
@@ -19,15 +19,15 @@ style:
   ExplicitItLambdaMultipleParameters:
     active: false
   UnusedImport:
-    active: false
+    active: true
   UnusedParameter:
-    active: false
+    active: true
   AbstractClassCanBeInterface:
     active: false
   UnusedPrivateProperty:
-    active: false
+    active: true
   UnusedVariable:
-    active: false
+    active: true
   UnusedPrivateFunction:
     active: true
     ignoreAnnotated:
@@ -71,7 +71,7 @@ exceptions:
   TooGenericExceptionCaught:
     active: false
   SwallowedException:
-    active: false
+    active: true
 
 coroutines:
   InjectDispatcher:
@@ -81,4 +81,4 @@ potential-bugs:
   UnsafeCallOnNullableType:
     active: true
   ImplicitDefaultLocale:
-    active: false
+    active: true

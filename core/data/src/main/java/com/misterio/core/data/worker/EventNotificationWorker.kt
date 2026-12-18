@@ -82,7 +82,7 @@ class EventNotificationWorker @AssistedInject constructor(
             ) {
                 notificationManager.notify(eventId?.hashCode() ?: System.currentTimeMillis().toInt(), notification)
             }
-        } catch (e: SecurityException) {
+        } catch (_: SecurityException) {
             // Notification permission revoked or not yet granted by user
         }
     }

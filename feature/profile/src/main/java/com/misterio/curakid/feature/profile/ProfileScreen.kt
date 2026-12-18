@@ -31,7 +31,6 @@ import java.util.UUID
 fun ProfileScreen(
     onAddChild: () -> Unit = {},
     onSettingsOpen: () -> Unit = {},
-    onChatClick: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val children by viewModel.children.collectAsStateWithLifecycle()
@@ -47,8 +46,7 @@ fun ProfileScreen(
         onUpdateUserName = viewModel::updateUserName,
         onLogout = viewModel::logout,
         onAddChild = onAddChild,
-        onSettingsOpen = onSettingsOpen,
-        onChatClick = onChatClick
+        onSettingsOpen = onSettingsOpen
     )
 }
 
@@ -64,7 +62,6 @@ fun ProfileContent(
     modifier: Modifier = Modifier,
     onAddChild: () -> Unit = {},
     onSettingsOpen: () -> Unit = {},
-    onChatClick: () -> Unit = {},
 ) {
     var activeModal by remember { mutableStateOf<MedicalCategory?>(null) }
 
@@ -165,8 +162,7 @@ private fun ProfileScreenPreview() {
             onUpdateUserName = {},
             onLogout = {},
             onAddChild = {},
-            onSettingsOpen = {},
-            onChatClick = {}
+            onSettingsOpen = {}
         )
     }
 }

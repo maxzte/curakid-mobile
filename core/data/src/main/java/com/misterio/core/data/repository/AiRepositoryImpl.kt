@@ -67,8 +67,4 @@ class AiRepositoryImpl @Inject constructor(
             Unit
         }
     }
-
-    private companion object {
-        private const val TAG = "AiRepository"
-    }
 }

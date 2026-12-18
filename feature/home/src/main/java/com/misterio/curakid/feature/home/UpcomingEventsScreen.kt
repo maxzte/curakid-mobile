@@ -154,8 +154,6 @@ private fun UpcomingEventItem(
     EventListItem(
         event = event,
         onClick = onClick,
-        dotSize = 10.dp,
-        padding = 12.dp,
         modifier = modifier
     )
 }

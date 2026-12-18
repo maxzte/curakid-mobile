@@ -8,7 +8,6 @@ import com.misterio.core.domain.repository.LegalDocumentRepository
 import com.misterio.core.domain.util.suspendRunCatching
 import com.misterio.core.network.api.LegalDocumentApi
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

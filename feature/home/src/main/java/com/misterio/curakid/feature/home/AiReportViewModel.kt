@@ -25,8 +25,8 @@ import java.util.UUID
 
 @HiltViewModel(assistedFactory = AiReportViewModel.Factory::class)
 class AiReportViewModel @AssistedInject constructor(
-    @Assisted private val reportId: UUID,
-    private val getAiReportByIdUseCase: GetAiReportByIdUseCase,
+    @Assisted reportId: UUID,
+    getAiReportByIdUseCase: GetAiReportByIdUseCase,
     private val getChildUseCase: GetChildUseCase,
     private val syncChildAiReportsUseCase: SyncChildAiReportsUseCase,
 ) : ViewModel() {

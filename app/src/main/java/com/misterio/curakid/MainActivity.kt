@@ -100,8 +100,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             CurakidTheme(dynamicColor = false) {
                 MainNavigation(
-                    viewModel = viewModel,
-                    onExit = { moveTaskToBack(true) }
+                    viewModel = viewModel
                 )
             }
         }
@@ -153,8 +152,7 @@ internal fun isSensitiveDestination(startDestination: Route?, currentEntry: NavK
 
 @Composable
 fun MainNavigation(
-    viewModel: MainViewModel,
-    onExit: () -> Unit = {}
+    viewModel: MainViewModel
 ) {
     val startDestination by viewModel.startDestination.collectAsStateWithLifecycle()
     val isConnected by viewModel.isConnected.collectAsStateWithLifecycle(initialValue = true)
@@ -246,7 +244,6 @@ fun MainNavigation(
             onAddChild = { navigator.navigate(Route.AddChild) },
             onSettingsOpen = { navigator.navigate(Route.Settings) },
             onBack = { navigator.goBack() },
-            onChatClick = { navigator.navigate(Route.Chat) },
             onNavigateToPasscode = { mode -> navigator.navigate(Route.Passcode(mode)) }
         )
         entry<Route.Passcode> {

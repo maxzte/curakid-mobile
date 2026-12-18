@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import com.misterio.core.domain.UiState
 import com.misterio.core.domain.asUiState
 import com.misterio.core.domain.model.ChartNormPoint
-import com.misterio.core.domain.model.ChartType
 import com.misterio.core.domain.model.Child
 import com.misterio.core.domain.model.Measurement
 import com.misterio.core.domain.model.MeasurementAiReport
@@ -21,7 +20,6 @@ import com.misterio.core.domain.usecase.SyncChildAiReportsUseCase
 import com.misterio.core.domain.usecase.SyncMeasurementsUseCase
 import com.misterio.core.domain.util.suspendRunCatching
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,19 +40,17 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
 class ChildDetailsViewModel @Inject constructor(
-    private val getMeasurementsUseCase: GetMeasurementsUseCase,
+    getMeasurementsUseCase: GetMeasurementsUseCase,
     private val addMeasurementUseCase: AddMeasurementUseCase,
     getChildUseCase: GetChildUseCase,
     private val syncMeasurementsUseCase: SyncMeasurementsUseCase,
     private val pollReportStatusUseCase: PollReportStatusUseCase,
-    private val getAiReportByIdUseCase: GetAiReportByIdUseCase,
+    getAiReportByIdUseCase: GetAiReportByIdUseCase,
     private val getMeasurementNormsUseCase: GetMeasurementNormsUseCase,
     private val syncChildAiReportsUseCase: SyncChildAiReportsUseCase,
     private val getGrowthChartTypeUseCase: GetGrowthChartTypeUseCase,

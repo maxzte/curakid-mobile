@@ -92,7 +92,7 @@ fun RulerSlider(
                             }
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             // If exception occurred, snapping will happen below
                         } finally {
                             // Ensure we snap exactly to a tick after decay or drag

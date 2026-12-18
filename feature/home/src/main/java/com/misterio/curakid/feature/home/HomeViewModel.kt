@@ -44,9 +44,9 @@ data class HomeUiState(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     getChildUseCase: GetChildUseCase,
-    private val getEventsUseCase: GetEventsUseCase,
-    private val getChildAiReportsUseCase: GetChildAiReportsUseCase,
-    private val getHomeEventsOverviewUseCase: GetHomeEventsOverviewUseCase,
+    getEventsUseCase: GetEventsUseCase,
+    getChildAiReportsUseCase: GetChildAiReportsUseCase,
+    getHomeEventsOverviewUseCase: GetHomeEventsOverviewUseCase,
     private val syncHomeDataUseCase: SyncHomeDataUseCase,
     getNotificationPermissionRequestedUseCase: GetNotificationPermissionRequestedUseCase,
     private val setNotificationPermissionRequestedUseCase: SetNotificationPermissionRequestedUseCase,

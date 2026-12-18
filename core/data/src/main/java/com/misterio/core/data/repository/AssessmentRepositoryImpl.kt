@@ -14,7 +14,6 @@ import com.misterio.core.domain.model.Answer
 import com.misterio.core.domain.model.AssessmentAnswer
 import com.misterio.core.domain.model.ChildAssessment
 import com.misterio.core.domain.model.CompletePeriodResult
-import com.misterio.core.domain.model.DomainError
 import com.misterio.core.domain.model.PeriodReadiness
 import com.misterio.core.domain.repository.AssessmentRepository
 import com.misterio.core.domain.sync.SyncResult

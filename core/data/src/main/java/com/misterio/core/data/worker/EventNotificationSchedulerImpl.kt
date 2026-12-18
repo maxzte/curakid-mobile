@@ -68,7 +68,7 @@ class EventNotificationSchedulerImpl @Inject constructor(
                         pendingIntent
                     )
                 }
-            } catch (e: SecurityException) {
+            } catch (_: SecurityException) {
                 // In case exact alarm permission is unexpectedly denied, schedule inexact
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
@@ -98,7 +98,6 @@ class EventNotificationSchedulerImpl @Inject constructor(
     }
 
     override suspend fun cancelAllEvents() {
-        val intent = Intent(context, EventAlarmReceiver::class.java)
         // System cancels are handled on key events
     }
 

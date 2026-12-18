@@ -115,7 +115,7 @@ open class SecurityManager @Inject constructor(
     open fun decrypt(encryptedData: String): String {
         val combined = try {
             Base64.decode(encryptedData, Base64.NO_WRAP)
-        } catch (e: IllegalArgumentException) {
+        } catch (_: IllegalArgumentException) {
             // Fallback for cases where it was encoded with DEFAULT or is not base64
             Base64.decode(encryptedData, Base64.DEFAULT)
         }

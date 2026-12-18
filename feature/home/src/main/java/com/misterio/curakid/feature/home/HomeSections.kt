@@ -68,8 +68,6 @@ fun UpcomingListItem(
     EventListItem(
         event = event,
         onClick = onClick,
-        dotSize = 8.dp,
-        padding = CurakidTheme.paddings.medium,
         modifier = modifier
     )
 }
