@@ -15,13 +15,7 @@ import javax.inject.Singleton
 class AuthInterceptor @Inject constructor(
     private val tokenManager: TokenManager
 ) : Interceptor {
-    private val baseHost by lazy {
-        try {
-            BASE_URL.toHttpUrlOrNull()?.host
-        } catch (e: Exception) {
-            null
-        }
-    }
+    private val baseHost by lazy { BASE_URL.toHttpUrlOrNull()?.host }
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()

@@ -9,6 +9,7 @@ import com.misterio.core.network.dto.AssessmentAnswerResponse
 import com.misterio.core.network.dto.AssessmentResponse
 import com.misterio.core.network.dto.DomainReadinessResponse
 import com.misterio.core.network.dto.PeriodReadinessResponse
+import java.time.DateTimeException
 import java.time.Instant.parse
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -24,7 +25,7 @@ fun AssessmentResponse.toDomain() = ChildAssessment(
     answers = answers.map { it.toDomain() },
     assessmentDate = try {
         dateFormatter.format(parse(assessmentDate))
-    } catch (e: Exception) {
+    } catch (_: DateTimeException) {
         assessmentDate
     },
     completedAt = null
@@ -46,13 +47,13 @@ fun ChildSkillAssessmentEntity.toDomain() = ChildAssessment(
     answers = answers,
     assessmentDate = try {
         dateFormatter.format(parse(assessmentDate))
-    } catch (e: Exception) {
+    } catch (_: DateTimeException) {
         assessmentDate
     },
     completedAt = completedAt?.let {
         try {
             dateFormatter.format(parse(it))
-        } catch (e: Exception) {
+        } catch (_: DateTimeException) {
             it
         }
     }

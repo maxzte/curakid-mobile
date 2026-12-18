@@ -18,6 +18,7 @@ import com.misterio.curakid.MainActivity
 import com.misterio.curakid.R
 import com.misterio.curakid.core.common.AppDataStore
 import com.misterio.curakid.core.common.SettingsManager
+import com.misterio.curakid.core.common.log.AppLogger
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,8 +97,8 @@ class CurakidFirebaseMessagingService : FirebaseMessagingService() {
                 try {
                     WorkManager.getInstance(applicationContext)
                         .cancelUniqueWork("event_notification_$eventId")
-                } catch (e: Exception) {
-                    // Safe fallback
+                } catch (e: IllegalStateException) {
+                    AppLogger.w(TAG, "Failed to cancel local reminder for $eventId", e)
                 }
             }
 
@@ -163,6 +164,7 @@ class CurakidFirebaseMessagingService : FirebaseMessagingService() {
 
     companion object {
         const val FCM_CHANNEL_ID = "curakid_fcm_channel"
+        private const val TAG = "CurakidFcmService"
     }
 }
 

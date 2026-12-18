@@ -48,7 +48,7 @@ class MainViewModel @Inject constructor(
         eventId?.let {
             try {
                 _pendingEventId.value = UUID.fromString(it)
-            } catch (e: Exception) {
+            } catch (e: IllegalArgumentException) {
                 AppLogger.e(TAG, "Invalid eventId: $it", e)
             }
         }
@@ -62,7 +62,7 @@ class MainViewModel @Inject constructor(
         reportId?.let {
             try {
                 _pendingReportId.value = UUID.fromString(it)
-            } catch (e: Exception) {
+            } catch (e: IllegalArgumentException) {
                 AppLogger.e(TAG, "Invalid reportId: $it", e)
             }
         }

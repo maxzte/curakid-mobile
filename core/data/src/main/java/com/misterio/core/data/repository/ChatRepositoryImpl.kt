@@ -18,6 +18,7 @@ import com.misterio.core.domain.repository.ChatRepository
 import com.misterio.core.network.di.BASE_URL
 import com.misterio.core.network.di.SseClient
 import com.misterio.core.network.api.ChatApi
+import com.misterio.curakid.core.common.log.AppLogger
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -145,8 +146,8 @@ class ChatRepositoryImpl @Inject constructor(
                                 suggestedPrompts = prompts
                             )
                         )
-                    } catch (e: Exception) {
-                        // ignore malformed metadata
+                    } catch (e: IllegalArgumentException) {
+                        AppLogger.w("ChatRepository", "Ignoring malformed SSE metadata", e)
                     }
                 } else {
                     trySend(ChatStreamEvent.Chunk(data))

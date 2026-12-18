@@ -7,6 +7,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.misterio.curakid.core.common.log.AppLogger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -95,6 +96,7 @@ open class SecurityManager @Inject constructor(
                 enteredPasscode.toByteArray(Charsets.UTF_8)
             )
         } catch (e: Exception) {
+            AppLogger.w("SecurityManager", "Passcode verification failed", e)
             false
         }
     }
@@ -113,7 +115,7 @@ open class SecurityManager @Inject constructor(
     open fun decrypt(encryptedData: String): String {
         val combined = try {
             Base64.decode(encryptedData, Base64.NO_WRAP)
-        } catch (e: Exception) {
+        } catch (e: IllegalArgumentException) {
             // Fallback for cases where it was encoded with DEFAULT or is not base64
             Base64.decode(encryptedData, Base64.DEFAULT)
         }

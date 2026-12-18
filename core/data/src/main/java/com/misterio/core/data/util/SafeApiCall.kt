@@ -2,6 +2,7 @@ package com.misterio.core.data.util
 
 import com.misterio.core.domain.model.DomainError
 import com.misterio.core.domain.util.suspendRunCatching
+import org.json.JSONException
 import retrofit2.Response
 import java.io.IOException
 import java.net.ConnectException
@@ -39,7 +40,7 @@ suspend inline fun <reified T> safeApiCall(call: suspend () -> Response<T>): Res
 internal fun <T> mapToDomainError(response: Response<T>): DomainError {
     val errorBodyStr = try {
         response.errorBody()?.string()
-    } catch (_: Exception) {
+    } catch (_: IOException) {
         null
     }
     val extractedMessage = errorBodyStr?.let { body ->
@@ -49,7 +50,7 @@ internal fun <T> mapToDomainError(response: Response<T>): DomainError {
             else if (json.has("error")) json.getString("error")
             else if (json.has("detail")) json.getString("detail")
             else null
-        } catch (_: Exception) {
+        } catch (_: JSONException) {
             body.takeIf { it.isNotBlank() && it.length < 200 }
         }
     }

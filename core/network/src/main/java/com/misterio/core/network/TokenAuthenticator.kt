@@ -113,9 +113,10 @@ class TokenAuthenticator @Inject constructor(
             authApi.refresh(
                 RefreshTokenRequest(refreshToken)
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "performRefresh: Exception during API call", e)
-            if (e is CancellationException) throw e
             null
         }
 
