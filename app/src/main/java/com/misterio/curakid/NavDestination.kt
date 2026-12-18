@@ -8,6 +8,10 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.NavMetadataKey
+import androidx.navigation3.runtime.get
+import androidx.navigation3.runtime.metadata
+import androidx.navigation3.scene.Scene
 import com.misterio.core.domain.util.UUIDSerializer
 import com.misterio.curakid.core.common.PasscodeMode
 import kotlinx.serialization.Serializable
@@ -92,6 +96,15 @@ internal fun NavKey?.toBottomTabOrNull(): BottomTab? = when (this) {
     Route.ProfileRoot -> BottomTab.PROFILE
     else -> null
 }
+
+private object BottomTabKey : NavMetadataKey<BottomTab>
+
+internal fun BottomTab.asMetadata(): Map<String, Any> = metadata {
+    put(BottomTabKey, this@asMetadata)
+}
+
+internal fun Scene<NavKey>.bottomTabOrNull(): BottomTab? =
+    entries.lastOrNull()?.metadata?.get(BottomTabKey)
 
 enum class BottomTab(
     val icon: ImageVector,

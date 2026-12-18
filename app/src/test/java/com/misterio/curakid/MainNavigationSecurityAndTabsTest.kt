@@ -1,6 +1,9 @@
 package com.misterio.curakid
 
+import androidx.compose.runtime.Composable
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.scene.Scene
 import com.misterio.curakid.core.common.PasscodeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,4 +57,32 @@ class MainNavigationSecurityAndTabsTest {
         assertNull(Route.Chat.toBottomTabOrNull())
         assertNull((null as NavKey?).toBottomTabOrNull())
     }
+
+    @Test
+    fun `bottomTabOrNull resolves tab from Scene entry metadata even when Scene key is String`() {
+        val calendarScene = fakeScene(
+            key = "CalendarRoot(eventId=123):class com.misterio.curakid.Route\$CalendarRoot",
+            entries = listOf(
+                NavEntry(
+                    key = Route.CalendarRoot(eventId = UUID.randomUUID()),
+                    metadata = BottomTab.CALENDAR.asMetadata()
+                ) {}
+            )
+        )
+        val detailsScene = fakeScene(
+            key = "Settings:class com.misterio.curakid.Route\$Settings",
+            entries = listOf(NavEntry(key = Route.Settings) {})
+        )
+
+        assertEquals(BottomTab.CALENDAR, calendarScene.bottomTabOrNull())
+        assertNull(detailsScene.bottomTabOrNull())
+    }
+
+    private fun fakeScene(key: Any, entries: List<NavEntry<NavKey>>): Scene<NavKey> =
+        object : Scene<NavKey> {
+            override val key: Any = key
+            override val entries: List<NavEntry<NavKey>> = entries
+            override val previousEntries: List<NavEntry<NavKey>> = emptyList()
+            override val content: @Composable () -> Unit = {}
+        }
 }

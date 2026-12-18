@@ -4,8 +4,10 @@ package com.misterio.curakid.navigation
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.misterio.curakid.BottomTab
 import com.misterio.curakid.BuildConfig
 import com.misterio.curakid.Route
+import com.misterio.curakid.asMetadata
 import com.misterio.curakid.core.common.PasscodeMode
 import com.misterio.curakid.feature.calendar.CalendarScreen
 import com.misterio.curakid.feature.calendar.EventDetailsSheet
@@ -29,7 +31,7 @@ fun EntryProviderScope<NavKey>.homeEntry(
     onAiReportClick: (UUID) -> Unit,
     onBack: () -> Unit,
 ) {
-    entry<Route.HomeRoot> {
+    entry<Route.HomeRoot>(metadata = BottomTab.HOME.asMetadata()) {
         HomeScreen(
             onEventClick = onEventClick,
             onVaccinationClick = onVaccinationClick,
@@ -56,7 +58,7 @@ fun EntryProviderScope<NavKey>.calendarEntry(
     onVaccinationClick: (UUID) -> Unit,
     onChatClick: () -> Unit,
 ) {
-    entry<Route.CalendarRoot> { key ->
+    entry<Route.CalendarRoot>(metadata = BottomTab.CALENDAR.asMetadata()) { key ->
         CalendarScreen(
             eventId = key.eventId,
             onVaccinationClick = onVaccinationClick,
@@ -71,7 +73,7 @@ fun EntryProviderScope<NavKey>.profileEntry(
     onBack: () -> Unit,
     onNavigateToPasscode: (PasscodeMode) -> Unit,
 ) {
-    entry<Route.ProfileRoot> {
+    entry<Route.ProfileRoot>(metadata = BottomTab.PROFILE.asMetadata()) {
         ProfileScreen(
             onAddChild = onAddChild,
             onSettingsOpen = onSettingsOpen
@@ -94,7 +96,7 @@ fun EntryProviderScope<NavKey>.growthEntry(
     onBack: () -> Unit,
     onChatClick: () -> Unit,
 ) {
-    entry<Route.GrowthRoot> {
+    entry<Route.GrowthRoot>(metadata = BottomTab.GROWTH.asMetadata()) {
         DevelopmentScreen(
             onAddMeasurements = { lifePeriods ->
                 onAddMeasurements(lifePeriods)

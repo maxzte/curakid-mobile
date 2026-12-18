@@ -342,8 +342,8 @@ fun MainNavigation(
                                 ),
                                 onBack = { navigator.goBack() },
                                 transitionSpec = {
-                                    val initialTab = (initialState.key as? NavKey).toBottomTabOrNull()
-                                    val targetTab = (targetState.key as? NavKey).toBottomTabOrNull()
+                                    val initialTab = initialState.bottomTabOrNull()
+                                    val targetTab = targetState.bottomTabOrNull()
 
                                     if (initialTab != null && targetTab != null && initialTab != targetTab) {
                                         val direction =
