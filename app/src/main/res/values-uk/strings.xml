@@ -4,6 +4,7 @@
     <string name="offline_mode">Немає інтернет-з\'єднання</string>
     <string name="offline_mode_desc">Дані зберігаються локально та синхронізуються при появі мережі</string>
     <string name="syncing_with_server">Синхронізація даних з сервером...</string>
+    <string name="sync_failed_tap_to_retry">Не вдалося синхронізувати частину змін. Натисніть, щоб повторити</string>
     <string name="nav_home">Головна</string>
     <string name="nav_calendar">Календар</string>
     <string name="nav_growth">Зростання</string>

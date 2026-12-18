@@ -3,6 +3,7 @@ package com.misterio.core.data.worker
 import android.content.Context
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.misterio.core.domain.model.DomainError
 import com.misterio.core.domain.repository.AssessmentRepository
 import com.misterio.core.domain.repository.ChildRepository
@@ -56,7 +57,12 @@ class SyncWorkerTest {
     fun `doWork returns Success when all sync operations succeed`() = runTest {
         val result = worker.doWork()
 
-        assertEquals(ListenableWorker.Result.success(), result)
+        assertEquals(
+            ListenableWorker.Result.success(
+                workDataOf(SyncWorker.KEY_PERMANENT_FAILURE_COUNT to 0)
+            ),
+            result
+        )
         coVerify { developmentRepository.syncLifePeriods(force = true) }
         coVerify { childRepository.syncPending() }
         coVerify { measurementRepository.syncPending() }
@@ -109,13 +115,22 @@ class SyncWorkerTest {
     }
 
     @Test
-    fun `doWork returns Success when errors are permanent`() = runTest {
+    fun `doWork outputs permanent failure count when errors are permanent`() = runTest {
         coEvery { measurementRepository.syncPending() } returns SyncResult.PermanentFailure(
             DomainError.BadRequestError("400")
         )
 
         val result = worker.doWork()
 
-        assertEquals(ListenableWorker.Result.success(), result)
+        val success = result as ListenableWorker.Result.Success
+        assertEquals(1, success.outputData.getInt(SyncWorker.KEY_PERMANENT_FAILURE_COUNT, -1))
+    }
+
+    @Test
+    fun `doWork outputs zero permanent failures when all sync operations succeed`() = runTest {
+        val result = worker.doWork()
+
+        val success = result as ListenableWorker.Result.Success
+        assertEquals(0, success.outputData.getInt(SyncWorker.KEY_PERMANENT_FAILURE_COUNT, -1))
     }
 }

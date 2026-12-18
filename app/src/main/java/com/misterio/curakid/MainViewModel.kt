@@ -30,11 +30,16 @@ class MainViewModel @Inject constructor(
     private val registerFcmTokenUseCase: RegisterFcmTokenUseCase,
     connectivityRepository: ConnectivityRepository,
     private val logoutUseCase: LogoutUseCase,
-    syncController: SyncController,
+    private val syncController: SyncController,
 ) : ViewModel() {
 
     val isConnected = connectivityRepository.isConnected
     val isSyncing = syncController.isSyncing
+    val hasPermanentSyncFailure = syncController.hasPermanentSyncFailure
+
+    fun retrySync() {
+        syncController.triggerSync()
+    }
 
     private val passcodeUnlocked = MutableStateFlow(false)
 

@@ -157,6 +157,7 @@ fun MainNavigation(
     val startDestination by viewModel.startDestination.collectAsStateWithLifecycle()
     val isConnected by viewModel.isConnected.collectAsStateWithLifecycle(initialValue = true)
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle(initialValue = false)
+    val hasPermanentSyncFailure by viewModel.hasPermanentSyncFailure.collectAsStateWithLifecycle(initialValue = false)
     val scaffoldController = remember { ScaffoldController() }
     val pendingEventId by viewModel.pendingEventId.collectAsStateWithLifecycle()
     val pendingReportId by viewModel.pendingReportId.collectAsStateWithLifecycle()
@@ -374,7 +375,12 @@ fun MainNavigation(
                 else -> Unit
             }
 
-            OfflineIndicator(isConnected = isConnected, isSyncing = isSyncing)
+            OfflineIndicator(
+                isConnected = isConnected,
+                isSyncing = isSyncing,
+                hasSyncFailure = hasPermanentSyncFailure,
+                onRetrySync = viewModel::retrySync,
+            )
         }
     }
 }

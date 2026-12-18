@@ -23,11 +23,17 @@ import javax.inject.Singleton
 class SyncManager @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) : SyncController {
-    override val isSyncing: Flow<Boolean> = WorkManager.getInstance(context)
+    private val syncWorkInfos: Flow<List<WorkInfo>> = WorkManager.getInstance(context)
         .getWorkInfosForUniqueWorkFlow(SYNC_WORK_NAME)
+
+    override val isSyncing: Flow<Boolean> = syncWorkInfos
         .map { workInfos ->
             workInfos.any { it.state == WorkInfo.State.RUNNING }
         }
+        .distinctUntilChanged()
+
+    override val hasPermanentSyncFailure: Flow<Boolean> = syncWorkInfos
+        .map(::hasLatestPermanentFailure)
         .distinctUntilChanged()
 
     override fun triggerSync() {
@@ -58,4 +64,17 @@ class SyncManager @Inject constructor(
     companion object {
         private const val SYNC_WORK_NAME = "data_sync_work"
     }
+}
+
+internal fun hasLatestPermanentFailure(workInfos: List<WorkInfo>): Boolean {
+    val hasActiveWork = workInfos.any {
+        it.state == WorkInfo.State.RUNNING ||
+            it.state == WorkInfo.State.ENQUEUED ||
+            it.state == WorkInfo.State.BLOCKED
+    }
+    if (hasActiveWork) return false
+
+    val latestSucceeded = workInfos.lastOrNull { it.state == WorkInfo.State.SUCCEEDED }
+        ?: return false
+    return latestSucceeded.outputData.getInt(SyncWorker.KEY_PERMANENT_FAILURE_COUNT, 0) > 0
 }

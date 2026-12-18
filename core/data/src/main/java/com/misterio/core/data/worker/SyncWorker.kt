@@ -5,6 +5,7 @@ import com.misterio.curakid.core.common.log.AppLogger
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.misterio.core.domain.model.DomainError
 import com.misterio.core.domain.repository.AssessmentRepository
 import com.misterio.core.domain.repository.ChildRepository
@@ -57,12 +58,11 @@ class SyncWorker @AssistedInject constructor(
                 Result.retry()
             }
 
-            results.all { it is SyncResult.Success || it is SyncResult.PermanentFailure } -> {
-                AppLogger.d(TAG, "Sync work finished (success or permanent failures)")
-                Result.success()
+            else -> {
+                val permanentFailureCount = results.count { it is SyncResult.PermanentFailure }
+                AppLogger.d(TAG, "Sync work finished with $permanentFailureCount permanent failures")
+                Result.success(workDataOf(KEY_PERMANENT_FAILURE_COUNT to permanentFailureCount))
             }
-
-            else -> Result.success()
         }
     }
 
@@ -82,5 +82,6 @@ class SyncWorker @AssistedInject constructor(
 
     companion object {
         private const val TAG = "SyncWorker"
+        const val KEY_PERMANENT_FAILURE_COUNT = "permanent_failure_count"
     }
 }

@@ -4,6 +4,7 @@
     <string name="offline_mode">No internet connection</string>
     <string name="offline_mode_desc">Data is stored locally and will sync when network is available</string>
     <string name="syncing_with_server">Syncing data with server...</string>
+    <string name="sync_failed_tap_to_retry">Some changes failed to sync. Tap to retry</string>
     <string name="nav_home">Home</string>
     <string name="nav_calendar">Calendar</string>
     <string name="nav_growth">Growth</string>

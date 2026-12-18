@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -57,9 +59,12 @@ import com.misterio.core.ui.theme.CurakidTheme
 fun OfflineIndicator(
     isConnected: Boolean,
     isSyncing: Boolean = false,
+    hasSyncFailure: Boolean = false,
+    onRetrySync: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val showBanner = !isConnected || isSyncing
+    val showBanner = !isConnected || isSyncing || hasSyncFailure
+    val isFailureBanner = isConnected && !isSyncing && hasSyncFailure
 
     AnimatedVisibility(
         visible = showBanner,
@@ -69,22 +74,40 @@ fun OfflineIndicator(
             .fillMaxWidth()
             .statusBarsPadding()
     ) {
-        val backgroundColor = if (!isConnected) {
-            CurakidTheme.colors.errorContainer
-        } else {
-            CurakidTheme.colors.surfaceVariant
+        val backgroundColor = when {
+            !isConnected || isFailureBanner -> CurakidTheme.colors.errorContainer
+            else -> CurakidTheme.colors.surfaceVariant
         }
-        val contentColor = if (!isConnected) {
-            CurakidTheme.colors.onErrorContainer
+        val contentColor = when {
+            !isConnected || isFailureBanner -> CurakidTheme.colors.onErrorContainer
+            else -> CurakidTheme.colors.onSurfaceVariant
+        }
+        val icon = when {
+            !isConnected -> Icons.Default.CloudOff
+            isSyncing -> Icons.Default.Refresh
+            else -> Icons.Default.Warning
+        }
+        val messageRes = when {
+            !isConnected -> R.string.offline_mode
+            isSyncing -> R.string.syncing_with_server
+            else -> R.string.sync_failed_tap_to_retry
+        }
+
+        val bannerModifier = if (isFailureBanner) {
+            Modifier
+                .fillMaxWidth()
+                .background(backgroundColor)
+                .clickable(role = Role.Button, onClick = onRetrySync)
+                .padding(horizontal = 16.dp, vertical = 6.dp)
         } else {
-            CurakidTheme.colors.onSurfaceVariant
+            Modifier
+                .fillMaxWidth()
+                .background(backgroundColor)
+                .padding(horizontal = 16.dp, vertical = 6.dp)
         }
 
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(backgroundColor)
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+            modifier = bannerModifier,
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -92,18 +115,14 @@ fun OfflineIndicator(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = if (!isConnected) Icons.Default.CloudOff else Icons.Default.Refresh,
+                    imageVector = icon,
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (!isConnected) {
-                        stringResource(R.string.offline_mode)
-                    } else {
-                        stringResource(R.string.syncing_with_server)
-                    },
+                    text = stringResource(messageRes),
                     color = contentColor,
                     style = CurakidTheme.typography.labelSmall
                 )
