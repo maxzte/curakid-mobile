@@ -12,9 +12,9 @@ import com.misterio.core.domain.model.ChatMessage
 import com.misterio.core.domain.repository.ChatRepository
 import com.misterio.core.domain.usecase.GetChildUseCase
 import com.misterio.core.domain.util.suspendRunCatching
+import com.misterio.curakid.core.common.di.DefaultDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,21 +69,11 @@ fun ChatMessage.toUiModel(parsedAstNode: StableAstNode? = null) = ChatMessageUiM
 )
 
 @HiltViewModel
-class ChatViewModel(
+class ChatViewModel @Inject constructor(
     private val chatRepository: ChatRepository,
     private val getChildUseCase: GetChildUseCase,
-    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
-
-    @Inject
-    constructor(
-        chatRepository: ChatRepository,
-        getChildUseCase: GetChildUseCase,
-    ) : this(
-        chatRepository = chatRepository,
-        getChildUseCase = getChildUseCase,
-        defaultDispatcher = Dispatchers.Default,
-    )
 
     private val _messages = MutableStateFlow<List<ChatMessageUiModel>>(emptyList())
     val messages: StateFlow<List<ChatMessageUiModel>> = _messages.asStateFlow()

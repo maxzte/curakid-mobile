@@ -17,10 +17,11 @@ import com.misterio.curakid.MainActivity
 import com.misterio.curakid.R
 import com.misterio.curakid.core.common.AppDataStore
 import com.misterio.curakid.core.common.SettingsManager
+import com.misterio.curakid.core.common.di.IoDispatcher
 import com.misterio.curakid.core.common.log.AppLogger
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -42,7 +43,13 @@ class CurakidFirebaseMessagingService : FirebaseMessagingService() {
     @Inject
     lateinit var syncController: SyncController
 
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
+
+    private val serviceScopeLazy = lazy { CoroutineScope(SupervisorJob() + ioDispatcher) }
+    private val serviceScope: CoroutineScope
+        get() = serviceScopeLazy.value
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
@@ -158,7 +165,9 @@ class CurakidFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onDestroy() {
         super.onDestroy()
-        serviceScope.cancel()
+        if (serviceScopeLazy.isInitialized()) {
+            serviceScopeLazy.value.cancel()
+        }
     }
 
     companion object {

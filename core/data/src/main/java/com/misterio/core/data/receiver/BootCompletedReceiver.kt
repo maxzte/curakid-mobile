@@ -6,11 +6,12 @@ import android.content.Intent
 import com.misterio.core.data.mapper.toDomain
 import com.misterio.core.database.dao.EventDao
 import com.misterio.core.domain.util.EventNotificationScheduler
+import com.misterio.curakid.core.common.di.IoDispatcher
 import com.misterio.curakid.core.common.log.AppLogger
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -27,6 +28,10 @@ class BootCompletedReceiver : BroadcastReceiver() {
     @Inject
     lateinit var notificationScheduler: EventNotificationScheduler
 
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
             intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
@@ -35,7 +40,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
         }
 
         val pendingResult = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(ioDispatcher).launch {
             try {
                 rescheduleActiveFutureEvents(eventDao, notificationScheduler)
             } finally {

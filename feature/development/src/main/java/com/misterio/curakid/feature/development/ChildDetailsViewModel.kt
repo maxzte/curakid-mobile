@@ -19,8 +19,11 @@ import com.misterio.core.domain.usecase.PollReportStatusUseCase
 import com.misterio.core.domain.usecase.SyncChildAiReportsUseCase
 import com.misterio.core.domain.usecase.SyncMeasurementsUseCase
 import com.misterio.core.domain.util.suspendRunCatching
+import com.misterio.curakid.core.common.di.DefaultDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -54,6 +57,7 @@ class ChildDetailsViewModel @Inject constructor(
     private val getMeasurementNormsUseCase: GetMeasurementNormsUseCase,
     private val syncChildAiReportsUseCase: SyncChildAiReportsUseCase,
     private val getGrowthChartTypeUseCase: GetGrowthChartTypeUseCase,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val _reportLoading = MutableStateFlow(false)
@@ -207,6 +211,24 @@ class ChildDetailsViewModel @Inject constructor(
 
     fun onChartTypeChange(type: GrowthChartType) {
         _selectedChartType.value = type
+    }
+
+    suspend fun computeChartData(
+        child: Child,
+        chartData: List<Measurement>,
+        norms: List<ChartNormPoint>,
+        chartType: GrowthChartType,
+        autoPeriodLabel: String,
+        lifePeriods: List<String>,
+    ): GrowthChartComputationResult = withContext(defaultDispatcher) {
+        GrowthChartCalculator.computeChartData(
+            child = child,
+            chartData = chartData,
+            norms = norms,
+            chartType = chartType,
+            autoPeriodLabel = autoPeriodLabel,
+            lifePeriods = lifePeriods,
+        )
     }
 
     fun getNormRange(type: GrowthChartType): ClosedFloatingPointRange<Float>? {

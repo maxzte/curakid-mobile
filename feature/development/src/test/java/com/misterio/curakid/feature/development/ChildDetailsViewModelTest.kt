@@ -84,6 +84,7 @@ class ChildDetailsViewModelTest {
             getMeasurementNormsUseCase = getMeasurementNormsUseCase,
             syncChildAiReportsUseCase = syncChildAiReportsUseCase,
             getGrowthChartTypeUseCase = getGrowthChartTypeUseCase,
+            defaultDispatcher = testDispatcher,
         )
     }
 
@@ -161,5 +162,24 @@ class ChildDetailsViewModelTest {
 
         viewModel.onChartTypeChange(GrowthChartType.HeightForAge)
         assertEquals(GrowthChartType.HeightForAge, viewModel.selectedChartType.value)
+    }
+
+    @Test
+    fun computeChartData_delegatesToGrowthChartCalculatorOnInjectedDispatcher() = runTest(testDispatcher) {
+        every { getChildUseCase() } returns flowOf(sampleChild)
+        every { getMeasurementsUseCase(sampleChild.id) } returns flowOf(emptyList())
+
+        val viewModel = createViewModel()
+        val result = viewModel.computeChartData(
+            child = sampleChild,
+            chartData = emptyList(),
+            norms = emptyList(),
+            chartType = GrowthChartType.WeightForAge,
+            autoPeriodLabel = "0-72",
+            lifePeriods = emptyList(),
+        )
+
+        assertTrue(result.filteredNorms.isEmpty())
+        assertTrue(result.filteredChildPoints.isEmpty())
     }
 }

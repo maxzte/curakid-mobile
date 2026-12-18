@@ -7,8 +7,9 @@ import com.misterio.core.domain.model.LegalDocument
 import com.misterio.core.domain.repository.LegalDocumentRepository
 import com.misterio.core.domain.util.suspendRunCatching
 import com.misterio.core.network.api.LegalDocumentApi
+import com.misterio.curakid.core.common.di.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
@@ -17,6 +18,7 @@ import javax.inject.Inject
 class LegalDocumentRepositoryImpl @Inject constructor(
     private val legalDocumentApi: LegalDocumentApi,
     @param:ApplicationContext private val context: Context,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : LegalDocumentRepository {
 
     override suspend fun getLegalDocuments(): Result<List<LegalDocument>> {
@@ -25,7 +27,7 @@ class LegalDocumentRepositoryImpl @Inject constructor(
         }.map { it.map { it.toDomain() } }
     }
 
-    override suspend fun downloadContent(url: String): Result<String> = withContext(Dispatchers.IO) {
+    override suspend fun downloadContent(url: String): Result<String> = withContext(ioDispatcher) {
         val fileName = urlToFileName(url)
         val cacheFile = File(context.cacheDir, fileName)
 

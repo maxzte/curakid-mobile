@@ -26,6 +26,7 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -69,7 +70,8 @@ class AuthRepositoryImplTest {
             appDataStore = appDataStore,
             legalDocumentRepository = legalDocumentRepository,
             notificationRepository = notificationRepository,
-            eventNotificationScheduler = eventNotificationScheduler
+            eventNotificationScheduler = eventNotificationScheduler,
+            ioDispatcher = UnconfinedTestDispatcher()
         )
     }
 

@@ -46,11 +46,9 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProdu
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 @Composable
@@ -132,7 +130,8 @@ fun ChildDetailsScreen(
         selectedChartType = selectedChartType,
         lifePeriods = lifePeriods,
         onChartTypeChange = { viewModel.onChartTypeChange(it) },
-        onAddMeasurementClick = { showActionSelectionSheet = true }
+        onAddMeasurementClick = { showActionSelectionSheet = true },
+        computeChartData = viewModel::computeChartData
     )
 }
 
@@ -148,6 +147,7 @@ private fun ScreenContent(
     lifePeriods: List<String>,
     onChartTypeChange: (GrowthChartType) -> Unit,
     onAddMeasurementClick: () -> Unit,
+    computeChartData: suspend (Child, List<Measurement>, List<ChartNormPoint>, GrowthChartType, String, List<String>) -> GrowthChartComputationResult,
     modifier: Modifier = Modifier
 ) {
     TrackFab(show = true, icon = Icons.Default.Add, onClick = onAddMeasurementClick)
@@ -257,16 +257,14 @@ private fun ScreenContent(
         chartJob.value = scope.launch {
             if (child == null || norms.isEmpty()) return@launch
 
-            val result = withContext(Dispatchers.Default) {
-                GrowthChartCalculator.computeChartData(
-                    child = child,
-                    chartData = chartData,
-                    norms = norms,
-                    chartType = selectedChartType,
-                    autoPeriodLabel = autoPeriodLabel,
-                    lifePeriods = lifePeriods
-                )
-            }
+            val result = computeChartData(
+                child,
+                chartData,
+                norms,
+                selectedChartType,
+                autoPeriodLabel,
+                lifePeriods
+            )
 
             if (isActive) {
                 chartRangeY = (result.minY * 0.95) to (result.maxY * 1.05)

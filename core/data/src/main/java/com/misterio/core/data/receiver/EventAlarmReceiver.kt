@@ -10,9 +10,10 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.misterio.core.data.R
 import com.misterio.curakid.core.common.SettingsManager
+import com.misterio.curakid.core.common.di.IoDispatcher
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -23,13 +24,17 @@ class EventAlarmReceiver : BroadcastReceiver() {
     @Inject
     lateinit var settingsManager: SettingsManager
 
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
+
     override fun onReceive(context: Context, intent: Intent) {
         val title = intent.getStringExtra(EXTRA_EVENT_TITLE) ?: context.getString(R.string.event_default_title)
         val description = intent.getStringExtra(EXTRA_EVENT_DESCRIPTION) ?: ""
         val eventId = intent.getStringExtra(EXTRA_EVENT_ID)
 
         val pendingResult = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(ioDispatcher).launch {
             try {
                 val isEnabled = settingsManager.isNotificationsEnabled.first()
                 if (isEnabled) {

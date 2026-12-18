@@ -28,8 +28,9 @@ import com.misterio.curakid.core.common.SecurityManager
 import com.misterio.curakid.core.common.SettingsManager
 import com.misterio.curakid.core.common.TokenManager
 import com.misterio.curakid.core.common.TokenState
+import com.misterio.curakid.core.common.di.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -54,6 +55,7 @@ class AuthRepositoryImpl @Inject constructor(
     private val legalDocumentRepository: LegalDocumentRepository,
     private val notificationRepository: NotificationRepository,
     private val eventNotificationScheduler: EventNotificationScheduler,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : AuthRepository {
 
     override fun isPasscodeEnabled(): Flow<Boolean> = securityManager.isPasscodeEnabled
@@ -135,7 +137,7 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun refresh(): Unit = withContext(Dispatchers.IO) {
+    override suspend fun refresh(): Unit = withContext(ioDispatcher) {
         AppLogger.i(TAG, "REFRESH")
         suspendRunCatching {
             tokenManager.waitForInitialization()
@@ -154,7 +156,7 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun logout(): Result<Unit> = withContext(NonCancellable + Dispatchers.IO) {
+    override suspend fun logout(): Result<Unit> = withContext(NonCancellable + ioDispatcher) {
         AppLogger.i(TAG, "LOGOUT")
         val currentRefreshToken = tokenManager.currentRefreshToken
         if (!currentRefreshToken.isNullOrEmpty()) {
@@ -169,7 +171,7 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun deleteAccount(): Result<Unit> = withContext(NonCancellable + Dispatchers.IO) {
+    override suspend fun deleteAccount(): Result<Unit> = withContext(NonCancellable + ioDispatcher) {
         AppLogger.i(TAG, "DELETE ACCOUNT")
         val fcmToken = appDataStore.fcmToken.first()
         if (!fcmToken.isNullOrBlank()) {

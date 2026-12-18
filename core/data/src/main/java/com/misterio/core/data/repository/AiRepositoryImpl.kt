@@ -8,7 +8,8 @@ import com.misterio.core.domain.model.LifePeriodAiReport
 import com.misterio.core.domain.model.MeasurementAiReport
 import com.misterio.core.domain.repository.AiRepository
 import com.misterio.core.network.api.AiApi
-import kotlinx.coroutines.Dispatchers
+import com.misterio.curakid.core.common.di.IoDispatcher
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -21,7 +22,8 @@ import javax.inject.Singleton
 @Singleton
 class AiRepositoryImpl @Inject constructor(
     private val aiApi: AiApi,
-    private val childReportDao: ChildReportDao
+    private val childReportDao: ChildReportDao,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : AiRepository {
 
     override fun getReportBy(id: UUID): Flow<MeasurementAiReport> {
@@ -59,7 +61,7 @@ class AiRepositoryImpl @Inject constructor(
         if (attempts >= maxAttempts) {
             emit(Result.failure(Exception("Report $reportId timed out")))
         }
-    }.flowOn(Dispatchers.IO)
+    }.flowOn(ioDispatcher)
 
     override suspend fun syncReports(childId: UUID): Result<Unit> {
         return safeApiCall { aiApi.getChildReports(childId) }.map { body ->
