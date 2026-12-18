@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -55,15 +56,15 @@ fun DevelopmentScreen(
     val scaffoldController = LocalScaffoldController.current
     val snackbarHostState = scaffoldController.snackbarHostState
 
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(uiState.error) {
         uiState.error?.let { error ->
             if (uiState.showEarlyTransitionDialog) return@let
 
             if (uiState.lifePeriods.isNotEmpty()) {
                 val result = snackbarHostState.showSnackbar(
-                    message = context.getString(error.toMessageRes()),
-                    actionLabel = context.getString(com.misterio.core.ui.R.string.action_retry),
+                    message = resources.getString(error.toMessageRes()),
+                    actionLabel = resources.getString(com.misterio.core.ui.R.string.action_retry),
                     duration = SnackbarDuration.Long
                 )
                 if (result == SnackbarResult.ActionPerformed) {

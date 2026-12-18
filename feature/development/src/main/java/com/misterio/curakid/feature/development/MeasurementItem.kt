@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,7 +31,6 @@ import androidx.compose.ui.unit.sp
 import com.misterio.core.domain.model.Measurement
 import com.misterio.core.ui.theme.CurakidTheme
 import com.misterio.core.ui.toCompactFormatted
-import java.util.Locale
 
 @Composable
 fun MeasurementItem(measurement: Measurement) {
@@ -68,25 +68,26 @@ fun MeasurementItem(measurement: Measurement) {
 
                 val unitKg = stringResource(R.string.unit_kg)
                 val unitCm = stringResource(R.string.unit_cm)
+                val locale = LocalLocale.current.platformLocale
                 Row(
                     modifier = Modifier.padding(top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     if (measurement.weight != null) {
                         MeasurementValue(
-                            value = "%.1f %s".format(Locale.getDefault(), measurement.weight, unitKg),
+                            value = "%.1f %s".format(locale, measurement.weight, unitKg),
                             label = stringResource(R.string.weight)
                         )
                     }
                     if (measurement.height != null) {
                         MeasurementValue(
-                            value = "%.1f %s".format(Locale.getDefault(), measurement.height, unitCm),
+                            value = "%.1f %s".format(locale, measurement.height, unitCm),
                             label = stringResource(R.string.height)
                         )
                     }
                     if (measurement.headCirc != null) {
                         MeasurementValue(
-                            value = "%.1f %s".format(Locale.getDefault(), measurement.headCirc, unitCm),
+                            value = "%.1f %s".format(locale, measurement.headCirc, unitCm),
                             label = stringResource(R.string.head_circumference)
                         )
                     }
