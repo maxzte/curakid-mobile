@@ -1,12 +1,14 @@
 package com.misterio.core.network.dto
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class PagedResponse<T>(
-    @SerializedName("content") val content: List<T>,
-    @SerializedName("pageNumber") val pageNumber: Int,
-    @SerializedName("pageSize") val pageSize: Int,
-    @SerializedName("totalElements") val totalElements: Long,
-    @SerializedName("totalPages") val totalPages: Int,
-    @SerializedName("last") val last: Boolean
+    @SerialName("content") val content: List<T>,
+    @SerialName("pageNumber") val pageNumber: Int,
+    @SerialName("pageSize") val pageSize: Int,
+    @SerialName("totalElements") val totalElements: Long,
+    @SerialName("totalPages") val totalPages: Int,
+    @SerialName("last") val last: Boolean
 )

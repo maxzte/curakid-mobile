@@ -1,11 +1,13 @@
 package com.misterio.core.network.api
 
+import com.misterio.core.network.serialization.NetworkJson
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Before
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 abstract class BaseApiTest<T : Any> {
 
@@ -21,7 +23,7 @@ abstract class BaseApiTest<T : Any> {
 
         val retrofit = Retrofit.Builder()
             .baseUrl(mockWebServer.url("/"))
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(NetworkJson.json.asConverterFactory("application/json".toMediaType()))
             .build()
 
         api = createApi(retrofit)

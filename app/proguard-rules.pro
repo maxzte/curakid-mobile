@@ -13,13 +13,7 @@
     @retrofit2.http.* <methods>;
 }
 
-# Gson & Network DTOs
--keepattributes Signature
--keepclassmembers class * {
-    @com.google.gson.annotations.SerializedName <fields>;
-}
--keep class com.google.gson.reflect.TypeToken { *; }
--keep class * extends com.google.gson.reflect.TypeToken
+# Network DTOs
 -keep class com.misterio.core.network.dto.** { *; }
 
 # Strip verbose logs in release

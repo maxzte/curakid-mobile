@@ -1,12 +1,17 @@
+@file:UseContextualSerialization(UUID::class)
+
 package com.misterio.core.network.dto
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseContextualSerialization
 import java.util.UUID
 
+@Serializable
 data class CreateChildRequest(
     val id: UUID,
     val name: String,
-    val birthDate: String,//LocalDate
+    val birthDate: String, // LocalDate
     val gender: String,
     val isPremature: Boolean,
     val gestationalWeeks: Int?,
@@ -16,6 +21,7 @@ data class CreateChildRequest(
     val specialFeatures: List<String>?,
 )
 
+@Serializable
 data class UpdateChildRequest(
     val name: String?,
     val birthDate: String?,
@@ -27,15 +33,16 @@ data class UpdateChildRequest(
     val specialFeatures: List<String>?,
 )
 
+@Serializable
 data class ChildResponse(
-    @SerializedName("id") val id: UUID,
-    @SerializedName("name") val name: String,
-    @SerializedName("birthDate") val birthDate: String,
-    @SerializedName("gender") val gender: String,
-    @SerializedName("isPremature") val isPremature: Boolean,
+    @SerialName("id") val id: UUID,
+    @SerialName("name") val name: String,
+    @SerialName("birthDate") val birthDate: String,
+    @SerialName("gender") val gender: String,
+    @SerialName("isPremature") val isPremature: Boolean,
     val gestationalWeeks: Int?,
-    @SerializedName("allergies") val allergies: List<String>,
-    @SerializedName("chronicDiseases") val chronicDiseases: List<String>,
-    @SerializedName("pastDiseases") val pastDiseases: List<String>,
-    @SerializedName("specialFeatures") val specialFeatures: List<String>,
+    @SerialName("allergies") val allergies: List<String>,
+    @SerialName("chronicDiseases") val chronicDiseases: List<String>,
+    @SerialName("pastDiseases") val pastDiseases: List<String>,
+    @SerialName("specialFeatures") val specialFeatures: List<String>,
 )

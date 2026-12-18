@@ -12,14 +12,16 @@ import com.misterio.core.network.api.MeasurementApi
 import com.misterio.core.network.api.DevelopmentApi
 import com.misterio.core.network.api.LegalDocumentApi
 import com.misterio.core.network.api.UserApi
+import com.misterio.core.network.serialization.NetworkJson
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Named
 import javax.inject.Qualifier
@@ -70,7 +72,7 @@ object NetworkModule {
         return Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(NetworkJson.json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(AuthApi::class.java)
     }
@@ -118,7 +120,7 @@ object NetworkModule {
         return Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(NetworkJson.json.asConverterFactory("application/json".toMediaType()))
             .build()
     }
 

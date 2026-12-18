@@ -1,19 +1,25 @@
+@file:UseContextualSerialization(UUID::class)
+
 package com.misterio.core.network.dto
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseContextualSerialization
 import java.util.UUID
 
+@Serializable
 data class QuestionResponse(
-    @SerializedName("questionId") val id: UUID,
-    @SerializedName("text") val text: String,
-    @SerializedName("domain") val domain: String,
-    @SerializedName("weight") val weight: Double,
-    @SerializedName("options") val options: List<OptionResponse>,
+    @SerialName("questionId") val id: UUID,
+    @SerialName("text") val text: String,
+    @SerialName("domain") val domain: String,
+    @SerialName("weight") val weight: Double,
+    @SerialName("options") val options: List<OptionResponse>,
 )
 
+@Serializable
 data class OptionResponse(
-    @SerializedName("optionId") val id: UUID,
-    @SerializedName("text") val text: String,
-    @SerializedName("value") val value: Double,
-    @SerializedName("displayOrder") val displayOrder: Int,
+    @SerialName("optionId") val id: UUID,
+    @SerialName("text") val text: String,
+    @SerialName("value") val value: Double,
+    @SerialName("displayOrder") val displayOrder: Int,
 )

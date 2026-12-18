@@ -17,7 +17,7 @@ class AssessmentApiTest : BaseApiTest<AssessmentApi>() {
         val childId = UUID.randomUUID()
         enqueueResponse("""
             [
-                {"id": "${UUID.randomUUID()}", "childId": "$childId", "assessmentDate": "2024-01-01", "answers": []}
+                {"assessmentId": "${UUID.randomUUID()}", "childId": "$childId", "assessmentDate": "2024-01-01", "answers": []}
             ]
         """.trimIndent())
 

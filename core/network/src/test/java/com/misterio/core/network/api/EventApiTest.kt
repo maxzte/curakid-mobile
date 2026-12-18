@@ -19,7 +19,7 @@ class EventApiTest : BaseApiTest<EventApi>() {
         enqueueResponse("""
             {
                 "content": [
-                    {"id": "${UUID.randomUUID()}", "childId": "$childId", "title": "Checkup", "type": "MEDICAL", "date": "2024-01-01T10:00:00", "status": "PLANNED"}
+                    {"id": "${UUID.randomUUID()}", "childId": "$childId", "title": "Checkup", "type": "DOCTOR", "date": "2024-01-01T10:00:00", "status": "PLANNED"}
                 ],
                 "pageNumber": 0,
                 "pageSize": 100,

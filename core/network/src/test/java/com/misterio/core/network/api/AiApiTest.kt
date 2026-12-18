@@ -17,8 +17,8 @@ class AiApiTest : BaseApiTest<AiApi>() {
         val childId = UUID.randomUUID()
         enqueueResponse("""
             [
-                {"id": "${UUID.randomUUID()}", "reportText": "Normal development"},
-                {"id": "${UUID.randomUUID()}", "reportText": "Growing fast"}
+                {"id": "${UUID.randomUUID()}", "childId": "$childId", "reportText": "Normal development", "isFallback": false, "createdAt": "2024-01-01T10:00:00Z"},
+                {"id": "${UUID.randomUUID()}", "childId": "$childId", "reportText": "Growing fast", "isFallback": false, "createdAt": "2024-02-01T10:00:00Z"}
             ]
         """.trimIndent())
 

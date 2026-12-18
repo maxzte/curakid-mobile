@@ -1,18 +1,22 @@
 package com.misterio.core.network.dto
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class LoginRequest(
-    @SerializedName("email") val email: String,
-    @SerializedName("password") val password: String
+    @SerialName("email") val email: String,
+    @SerialName("password") val password: String
 )
 
+@Serializable
 data class AuthResponse(
-    @SerializedName("accessToken") val accessToken: String,
-    @SerializedName("refreshToken") val refreshToken: String,
-    @SerializedName("onboardingCompleted") val onboardingCompleted: Boolean,
+    @SerialName("accessToken") val accessToken: String,
+    @SerialName("refreshToken") val refreshToken: String,
+    @SerialName("onboardingCompleted") val onboardingCompleted: Boolean,
 )
 
+@Serializable
 data class LegalDocumentResponse(
     val type: String,
     val version: String,
@@ -20,13 +24,15 @@ data class LegalDocumentResponse(
     val publishedAt: String,
 )
 
+@Serializable
 data class RegisterRequest(
-    @SerializedName("email") val email: String,
-    @SerializedName("password") val password: String,
-    @SerializedName("name") val name: String,
-    @SerializedName("consent") val consent: ConsentRequest,
+    @SerialName("email") val email: String,
+    @SerialName("password") val password: String,
+    @SerialName("name") val name: String,
+    @SerialName("consent") val consent: ConsentRequest,
 )
 
+@Serializable
 data class ConsentRequest(
     val termsAccepted: Boolean,        // true
     val privacyAccepted: Boolean,      // true
@@ -36,29 +42,35 @@ data class ConsentRequest(
     val deviceLocale: String           // "uk-UA"
 )
 
+@Serializable
 data class RefreshTokenRequest(
-    @SerializedName("refreshToken") val refreshToken: String
+    @SerialName("refreshToken") val refreshToken: String
 )
 
+@Serializable
 data class OAuthRequest(
-    @SerializedName("idToken") val idToken: String
+    @SerialName("idToken") val idToken: String
 )
 
+@Serializable
 data class VerifyEmailRequest(
-    @SerializedName("email") val email: String,
-    @SerializedName("code") val code: String
+    @SerialName("email") val email: String,
+    @SerialName("code") val code: String
 )
 
+@Serializable
 data class ForgotPasswordRequest(
-    @SerializedName("email") val email: String
+    @SerialName("email") val email: String
 )
 
+@Serializable
 data class ResetPasswordRequest(
-    @SerializedName("email") val email: String,
-    @SerializedName("code") val code: String,
-    @SerializedName("newPassword") val newPassword: String
+    @SerialName("email") val email: String,
+    @SerialName("code") val code: String,
+    @SerialName("newPassword") val newPassword: String
 )
 
+@Serializable
 data class MessageResponse(
-    @SerializedName("message") val message: String
+    @SerialName("message") val message: String
 )

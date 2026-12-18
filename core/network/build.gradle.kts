@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.serialization)
     id("jacoco")
 }
 
@@ -84,7 +85,8 @@ dependencies {
     implementation(projects.core.domain)
 
     api(libs.retrofit)
-    implementation(libs.retrofit.gson)
+    implementation(libs.retrofit.kotlinx.serialization)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
     implementation(libs.okhttp.sse)
     implementation(libs.okhttp.logging)

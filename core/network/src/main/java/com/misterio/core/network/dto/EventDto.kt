@@ -1,12 +1,17 @@
+@file:UseContextualSerialization(UUID::class)
+
 package com.misterio.core.network.dto
 
 import com.misterio.core.domain.model.Event
 import com.misterio.core.domain.model.EventStatus
 import com.misterio.core.domain.model.EventType
 import com.misterio.core.domain.model.VaccineType
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseContextualSerialization
 import java.time.ZoneId
 import java.util.UUID
 
+@Serializable
 data class EventRequest(
     val id: UUID,
     val childId: UUID,
@@ -18,6 +23,7 @@ data class EventRequest(
     val status: EventStatus,
 )
 
+@Serializable
 data class UpdateEventRequest(
     val title: String? = null,
     val type: EventType? = null,
@@ -27,6 +33,7 @@ data class UpdateEventRequest(
     val status: EventStatus? = null,
 )
 
+@Serializable
 data class EventResponse(
     val id: UUID,
     val childId: UUID,
@@ -38,6 +45,7 @@ data class EventResponse(
     val description: String?
 )
 
+@Serializable
 data class VaccineEventResponse(
     val childId: UUID,
     val id: UUID,

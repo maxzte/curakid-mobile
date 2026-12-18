@@ -1,65 +1,77 @@
+@file:UseContextualSerialization(UUID::class)
+
 package com.misterio.core.network.dto
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseContextualSerialization
 import java.util.UUID
 
-
+@Serializable
 data class SaveAnswersResponse(
-    @SerializedName("assessments") val assessments: List<AssessmentResponse>,
-    @SerializedName("warnings") val warnings: List<String> = emptyList()
+    @SerialName("assessments") val assessments: List<AssessmentResponse>,
+    @SerialName("warnings") val warnings: List<String> = emptyList()
 )
 
+@Serializable
 data class AssessmentResponse(
-    @SerializedName("assessmentId") val id: UUID,
-    @SerializedName("childId") val childId: UUID,
-    @SerializedName("answers") val answers: List<AssessmentAnswerResponse>,
-    @SerializedName("assessmentDate") val assessmentDate: String
+    @SerialName("assessmentId") val id: UUID,
+    @SerialName("childId") val childId: UUID,
+    @SerialName("answers") val answers: List<AssessmentAnswerResponse>,
+    @SerialName("assessmentDate") val assessmentDate: String
 )
 
+@Serializable
 data class AssessmentAnswerResponse(
-    @SerializedName("assessmentAnswerId") val id: UUID,
-    @SerializedName("question") var question: QuestionResponse?,
-    @SerializedName("selectedOption") var selectedOption: OptionResponse?,
-    @SerializedName("answeredAt") var answeredAt: String,
+    @SerialName("assessmentAnswerId") val id: UUID,
+    @SerialName("question") var question: QuestionResponse?,
+    @SerialName("selectedOption") var selectedOption: OptionResponse?,
+    @SerialName("answeredAt") var answeredAt: String,
 )
 
+@Serializable
 data class SaveAnswersRequest(
-    @SerializedName("answers") val answers: List<AnswerRequest>,
-    @SerializedName("assessmentDate") val assessmentDate: String? = null
+    @SerialName("answers") val answers: List<AnswerRequest>,
+    @SerialName("assessmentDate") val assessmentDate: String? = null
 )
 
+@Serializable
 data class AnswerRequest(
-    @SerializedName("questionId") val questionId: UUID,
-    @SerializedName("selectedOptionId") val selectedOptionId: UUID,
-    @SerializedName("answeredAt") val answeredAt: String? = null,
+    @SerialName("questionId") val questionId: UUID,
+    @SerialName("selectedOptionId") val selectedOptionId: UUID,
+    @SerialName("answeredAt") val answeredAt: String? = null,
 )
 
+@Serializable
 data class CompletePeriodAssessmentRequest(
-    @SerializedName("periodCode") val periodCode: String,
-    @SerializedName("allowEarlyTransition") val allowEarlyTransition: Boolean = false
+    @SerialName("periodCode") val periodCode: String,
+    @SerialName("allowEarlyTransition") val allowEarlyTransition: Boolean = false
 )
 
+@Serializable
 data class CompletePeriodAssessmentResponse(
-    @SerializedName("periodCode") val periodCode: String,
-    @SerializedName("completionPercent") val completionPercent: Int,
-    @SerializedName("requiredPercent") val requiredPercent: Int,
-    @SerializedName("completedAt") val completedAt: String,
-    @SerializedName("assessments") val assessments: List<AssessmentResponse>,
-    @SerializedName("reportId") val reportId: UUID? = null,
+    @SerialName("periodCode") val periodCode: String,
+    @SerialName("completionPercent") val completionPercent: Int,
+    @SerialName("requiredPercent") val requiredPercent: Int,
+    @SerialName("completedAt") val completedAt: String,
+    @SerialName("assessments") val assessments: List<AssessmentResponse>,
+    @SerialName("reportId") val reportId: UUID? = null,
 )
 
+@Serializable
 data class PeriodReadinessResponse(
-    @SerializedName("isReady") val isReady: Boolean,
-    @SerializedName("completionPercent") val completionPercent: Int,
-    @SerializedName("requiredPercent") val requiredPercent: Int,
-    @SerializedName("domainStatus") val domainStatus: List<DomainReadinessResponse>,
-    @SerializedName("reasons") val reasons: List<String> = emptyList(),
-    @SerializedName("canTransitionEarly") val canTransitionEarly: Boolean = false
+    @SerialName("isReady") val isReady: Boolean,
+    @SerialName("completionPercent") val completionPercent: Int,
+    @SerialName("requiredPercent") val requiredPercent: Int,
+    @SerialName("domainStatus") val domainStatus: List<DomainReadinessResponse>,
+    @SerialName("reasons") val reasons: List<String> = emptyList(),
+    @SerialName("canTransitionEarly") val canTransitionEarly: Boolean = false
 )
 
+@Serializable
 data class DomainReadinessResponse(
-    @SerializedName("domain") val domain: String,
-    @SerializedName("completionPercent") val completionPercent: Int,
-    @SerializedName("isReady") val isReady: Boolean,
-    @SerializedName("requiredPercent") val requiredPercent: Int
+    @SerialName("domain") val domain: String,
+    @SerialName("completionPercent") val completionPercent: Int,
+    @SerialName("isReady") val isReady: Boolean,
+    @SerialName("requiredPercent") val requiredPercent: Int
 )

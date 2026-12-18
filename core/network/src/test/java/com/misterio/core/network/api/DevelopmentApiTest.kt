@@ -15,7 +15,20 @@ class DevelopmentApiTest : BaseApiTest<DevelopmentApi>() {
         val periodId = java.util.UUID.randomUUID()
         enqueueResponse("""
             [
-                {"id": "$periodId", "code": "MONTH_1", "startAgeDays": 0, "endAgeDays": 30}
+                {
+                    "id": "$periodId",
+                    "code": "MONTH_1",
+                    "label": "Month 1",
+                    "description": {
+                        "title": "First month",
+                        "subtitle": "Early adaptation",
+                        "milestones": {"movement": "Reflexes", "speech": "Crying", "cognition": "Focuses on faces"},
+                        "tips": ["Tummy time"]
+                    },
+                    "minMonths": 0,
+                    "maxMonths": 1,
+                    "questions": []
+                }
             ]
         """.trimIndent())
 

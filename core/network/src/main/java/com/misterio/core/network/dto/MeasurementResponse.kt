@@ -1,35 +1,41 @@
+@file:UseContextualSerialization(UUID::class)
+
 package com.misterio.core.network.dto
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseContextualSerialization
 import java.util.UUID
 
+@Serializable
 data class AddMeasurementRequest(
     val id: UUID,
-    @SerializedName("weightKg") val weightKg: Double?,
-    @SerializedName("heightCm") val heightCm: Double?,
-    @SerializedName("headCircCm") val headCircCm: Double?,
-    @SerializedName("measurementDate") val measurementDate: String
+    @SerialName("weightKg") val weightKg: Double?,
+    @SerialName("heightCm") val heightCm: Double?,
+    @SerialName("headCircCm") val headCircCm: Double?,
+    @SerialName("measurementDate") val measurementDate: String
 )
 
+@Serializable
 data class MeasurementResponse(
-    @SerializedName("id") val id: UUID,
-    @SerializedName("childId") val childId: UUID,
-    @SerializedName("measurementDate") val measurementDate: String,
-    @SerializedName("aiReportId") val aiReportId: UUID?,
+    @SerialName("id") val id: UUID,
+    @SerialName("childId") val childId: UUID,
+    @SerialName("measurementDate") val measurementDate: String,
+    @SerialName("aiReportId") val aiReportId: UUID?,
 
-    @SerializedName("weightKg") val weightKg: Double?,
-    @SerializedName("heightCm") val heightCm: Double?,
-    @SerializedName("headCircCm") val headCircCm: Double?,
+    @SerialName("weightKg") val weightKg: Double?,
+    @SerialName("heightCm") val heightCm: Double?,
+    @SerialName("headCircCm") val headCircCm: Double?,
 
-    @SerializedName("wfaZscore") val wfaZscore: Double?,
-    @SerializedName("hfaZscore") val hfaZscore: Double?,
-    @SerializedName("wfhZscore") val wfhZscore: Double?,
-    @SerializedName("bmiZscore") val bmiZscore: Double?,
-    @SerializedName("hcfaZscore") val hcfaZscore: Double?,
+    @SerialName("wfaZscore") val wfaZscore: Double?,
+    @SerialName("hfaZscore") val hfaZscore: Double?,
+    @SerialName("wfhZscore") val wfhZscore: Double?,
+    @SerialName("bmiZscore") val bmiZscore: Double?,
+    @SerialName("hcfaZscore") val hcfaZscore: Double?,
 
-    @SerializedName("wfaPercentile") val wfaPercentile: Double?,
-    @SerializedName("hfaPercentile") val hfaPercentile: Double?,
-    @SerializedName("bmiPercentile") val bmiPercentile: Double?,
-    @SerializedName("hcfaPercentile") val hcfaPercentile: Double?,
-    @SerializedName("wfhPercentile") val wfhPercentile: Double?,
+    @SerialName("wfaPercentile") val wfaPercentile: Double?,
+    @SerialName("hfaPercentile") val hfaPercentile: Double?,
+    @SerialName("bmiPercentile") val bmiPercentile: Double?,
+    @SerialName("hcfaPercentile") val hcfaPercentile: Double?,
+    @SerialName("wfhPercentile") val wfhPercentile: Double?,
 )
