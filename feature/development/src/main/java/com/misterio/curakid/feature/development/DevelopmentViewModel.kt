@@ -2,13 +2,11 @@
 
 package com.misterio.curakid.feature.development
 
-import com.misterio.curakid.core.common.log.AppLogger
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.misterio.core.domain.model.Answer
 import com.misterio.core.domain.model.Child
-import com.misterio.core.domain.model.ChildAssessment
 import com.misterio.core.domain.model.CompletePeriodResult
 import com.misterio.core.domain.model.DomainError
 import com.misterio.core.domain.model.LifePeriod
@@ -16,21 +14,9 @@ import com.misterio.core.domain.model.LifePeriodAiReport
 import com.misterio.core.domain.model.Measurement
 import com.misterio.core.domain.model.Option
 import com.misterio.core.domain.model.PeriodReadiness
-import com.misterio.core.domain.usecase.CompleteLifePeriodUseCase
-import com.misterio.core.domain.usecase.GetChildAiReportsUseCase
-import com.misterio.core.domain.usecase.GetChildAssessmentsUseCase
 import com.misterio.core.domain.usecase.GetChildUseCase
-import com.misterio.core.domain.usecase.GetLifePeriodsUseCase
-import com.misterio.core.domain.usecase.GetMeasurementsUseCase
-import com.misterio.core.domain.usecase.GetPeriodReadinessUseCase
-import com.misterio.core.domain.usecase.PollReportStatusUseCase
-import com.misterio.core.domain.usecase.SaveAssessmentDraftUseCase
-import com.misterio.core.domain.usecase.SyncChildAiReportsUseCase
-import com.misterio.core.domain.usecase.SyncChildAssessmentsUseCase
-import com.misterio.core.domain.usecase.SyncLifePeriodsUseCase
 import com.misterio.core.domain.util.GrowthSummaryCalculator
-import com.misterio.core.domain.util.PeriodReadinessCalculator
-import com.misterio.core.domain.util.suspendRunCatching
+import com.misterio.curakid.core.common.log.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -41,7 +27,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -53,6 +38,7 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
+@Immutable
 data class AnswerUI(
     val assessmentId: UUID?,
     val questionId: UUID,
@@ -95,18 +81,9 @@ internal fun getMeasurementValue(m: Measurement, type: GrowthChartType): Double?
 
 @HiltViewModel
 class DevelopmentViewModel @Inject constructor(
-    private val getLifePeriodsUseCase: GetLifePeriodsUseCase,
-    private val getChildAssessmentsUseCase: GetChildAssessmentsUseCase,
-    private val syncLifePeriodsUseCase: SyncLifePeriodsUseCase,
-    private val syncChildAssessmentsUseCase: SyncChildAssessmentsUseCase,
-    private val completeLifePeriodUseCase: CompleteLifePeriodUseCase,
-    private val getMeasurementsUseCase: GetMeasurementsUseCase,
     getChildUseCase: GetChildUseCase,
-    private val saveAssessmentDraftUseCase: SaveAssessmentDraftUseCase,
-    private val getChildAiReportsUseCase: GetChildAiReportsUseCase,
-    private val syncChildAiReportsUseCase: SyncChildAiReportsUseCase,
-    private val pollReportStatusUseCase: PollReportStatusUseCase,
-    private val getPeriodReadinessUseCase: GetPeriodReadinessUseCase,
+    private val syncCoordinator: DevelopmentSyncCoordinator,
+    private val completionCoordinator: PeriodCompletionCoordinator,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DevelopmentUiState())
@@ -132,18 +109,7 @@ class DevelopmentViewModel @Inject constructor(
         viewModelScope.launch {
             selectedChild.collectLatest { child ->
                 if (child == null) return@collectLatest
-                this@launch.launch {
-                    suspendRunCatching { syncLifePeriodsUseCase() }
-                        .onFailure { AppLogger.e(TAG, "Sync periods error", it) }
-                }
-                this@launch.launch {
-                    suspendRunCatching { syncChildAssessmentsUseCase(childId = child.id) }
-                        .onFailure { AppLogger.e(TAG, "Sync assessments error", it) }
-                }
-                this@launch.launch {
-                    suspendRunCatching { syncChildAiReportsUseCase(childId = child.id) }
-                        .onFailure { AppLogger.e(TAG, "Sync reports error", it) }
-                }
+                syncCoordinator.syncChildData(this, child.id)
             }
         }
     }
@@ -158,14 +124,7 @@ class DevelopmentViewModel @Inject constructor(
                         flowOf(null)
                     } else {
                         AppLogger.d(TAG, "observeData: Child selected ${child.id}")
-                        combine(
-                            getLifePeriodsUseCase(),
-                            getChildAssessmentsUseCase(childId = child.id),
-                            getChildAiReportsUseCase(childId = child.id),
-                            getMeasurementsUseCase(childId = child.id),
-                        ) { periods, assessments, reports, measurements ->
-                            DataSnapshot(periods, assessments, reports, measurements, child)
-                        }
+                        syncCoordinator.observeSnapshot(child)
                     }
                 }
                 .collectLatest { snapshot ->
@@ -176,82 +135,7 @@ class DevelopmentViewModel @Inject constructor(
                         "observeData: New snapshot - Periods: ${snapshot.periods.size}, Assessments: ${snapshot.assessments.size}, Reports: ${snapshot.reports.size}, Measurements: ${snapshot.measurements.size}"
                     )
 
-                    val dbAnswers = mutableListOf<AnswerUI>()
-                    snapshot.assessments.forEach { assessment: ChildAssessment ->
-                        assessment.answers.forEach { ans ->
-                            val qId = ans.question?.id ?: return@forEach
-                            val opt = ans.selectedOption ?: return@forEach
-                            dbAnswers.add(
-                                AnswerUI(
-                                    assessmentId = assessment.id,
-                                    questionId = qId,
-                                    option = opt,
-                                    originalOptionId = opt.id
-                                )
-                            )
-                        }
-                    }
-
-                    _uiState.update { state ->
-                        // Merge dbAnswers with local modifications that are still pending
-                        val mergedAnswers = dbAnswers.toMutableList()
-                        state.pendingAnswers.forEach { (qId, pending) ->
-                            val existingIndex = mergedAnswers.indexOfFirst { it.questionId == qId }
-                            val period = state.currentPeriod ?: snapshot.periods.firstOrNull()
-                            val option = period?.questions?.find { it.id == qId }?.options?.find { it.id == pending.selectedOptionId }
-                            
-                            if (option != null) {
-                                if (existingIndex != -1) {
-                                    mergedAnswers[existingIndex] = mergedAnswers[existingIndex].copy(option = option)
-                                } else {
-                                    mergedAnswers.add(AnswerUI(assessmentId = null, questionId = qId, option = option))
-                                }
-                            }
-                        }
-
-                        val currentPeriod = state.currentPeriod?.let { cur ->
-                            snapshot.periods.find { it.id == cur.id }
-                        } ?: run {
-                            val ageInMonths = snapshot.child.ageInMonths
-                            snapshot.periods.find { ageInMonths >= it.minMonths && ageInMonths <= it.maxMonths }
-                                ?: snapshot.periods.firstOrNull()
-                        }
-
-                        val currentAiReport =
-                            snapshot.reports.find { it.lifePeriodId == currentPeriod?.id }
-
-                        val (remaining, met) = calculateRequirementMet(mergedAnswers, state.pendingAnswers, currentPeriod)
-
-                        // Check age-based transition prompt: only show for current active period (not historical)
-                        val ageInMonths = snapshot.child.ageInMonths
-                        val isCurrentActivePeriod = currentPeriod != null && 
-                                ageInMonths >= currentPeriod.minMonths && ageInMonths <= currentPeriod.maxMonths + 1
-                        
-                        val shouldShowAgePrompt = currentPeriod != null && 
-                                isCurrentActivePeriod &&
-                                ageInMonths > currentPeriod.maxMonths && 
-                                currentAiReport == null &&
-                                !state.isCompleted
-
-                        val summary = currentPeriod?.questions?.toSummary(mergedAnswers) ?: MilestoneSummary(0, 0, 0, 0)
-                        val isAllAnswered = summary.completed == summary.totalQuestions && summary.totalQuestions > 0
-
-                        state.copy(
-                            lifePeriods = snapshot.periods,
-                            aiReports = snapshot.reports,
-                            measurements = snapshot.measurements,
-                            currentPeriod = currentPeriod,
-                            currentAiReport = currentAiReport,
-                            answers = mergedAnswers,
-                            summary = summary,
-                            showSummary = state.showSummary || isAllAnswered,
-                            isLoading = false,
-                            isCompleted = currentAiReport != null,
-                            remainingQuestions = remaining,
-                            isMinAnswersRequirementMet = met,
-                            showAgeTransitionPrompt = shouldShowAgePrompt
-                        )
-                    }
+                    _uiState.update { state -> DevelopmentStateReducer.applySnapshot(state, snapshot) }
 
                     val activePeriod = _uiState.value.currentPeriod
                     if (activePeriod != null) {
@@ -263,22 +147,11 @@ class DevelopmentViewModel @Inject constructor(
 
     private fun fetchReadiness(childId: UUID, periodCode: String) {
         viewModelScope.launch {
-            getPeriodReadinessUseCase(childId, periodCode).onSuccess { readiness ->
-                AppLogger.d(TAG, "fetchReadiness SUCCESS: childId=$childId periodCode=$periodCode isReady=${readiness.isReady} completionPercent=${readiness.completionPercent} requiredPercent=${readiness.requiredPercent} reasons=${readiness.reasons}")
+            completionCoordinator.fetchReadiness(childId, periodCode).onSuccess { readiness ->
                 _uiState.update { it.copy(readiness = readiness) }
-            }.onFailure { e ->
-                AppLogger.e(TAG, "fetchReadiness: Error childId=$childId periodCode=$periodCode", e)
             }
         }
     }
-
-    private data class DataSnapshot(
-        val periods: List<LifePeriod>,
-        val assessments: List<ChildAssessment>,
-        val reports: List<LifePeriodAiReport>,
-        val measurements: List<Measurement>,
-        val child: Child
-    )
 
     private fun observeAutoSave() {
         viewModelScope.launch {
@@ -291,35 +164,28 @@ class DevelopmentViewModel @Inject constructor(
                     if (answersToSave.isEmpty()) return@collectLatest
 
                     _uiState.update { it.copy(isSaving = true) }
-                    
+
                     answersToSave.forEach { (qId, answer) ->
                         val periodId = state.currentPeriod?.id ?: return@forEach
                         val periodCode = state.currentPeriod.code
                         val skillAssessmentId = state.answers.find { it.questionId == qId }?.assessmentId
-                        val result = suspendRunCatching {
-                            saveAssessmentDraftUseCase(
-                                periodId = periodId,
-                                childId = childId,
-                                answer = answer,
-                                skillAssessmentId = skillAssessmentId
-                            )
-                        }.fold(
-                            onSuccess = { it },
-                            onFailure = { Result.failure(it) }
+                        val result = completionCoordinator.saveDraft(
+                            periodId = periodId,
+                            childId = childId,
+                            answer = answer,
+                            skillAssessmentId = skillAssessmentId
                         )
 
                         result.onSuccess {
                             _uiState.update { currentState ->
-                                currentState.copy(
-                                    pendingAnswers = currentState.pendingAnswers - qId
-                                )
+                                currentState.copy(pendingAnswers = currentState.pendingAnswers - qId)
                             }
                             fetchReadiness(childId, periodCode)
                         }.onFailure { e ->
                             _uiState.update { it.copy(error = DomainError.fromThrowable(e)) }
                         }
                     }
-                    
+
                     _uiState.update { it.copy(isSaving = false) }
                 }
         }
@@ -330,24 +196,7 @@ class DevelopmentViewModel @Inject constructor(
         val ageInMonths = child?.ageInMonths ?: 0
 
         _uiState.update { state ->
-            val (remaining, met) = calculateRequirementMet(state.answers, state.pendingAnswers, period)
-            val summary = period.questions.toSummary(state.answers)
-            val isAllAnswered = summary.completed == summary.totalQuestions && summary.totalQuestions > 0
-            val currentAiReport = state.aiReports.find { it.lifePeriodId == period.id }
-            val isCurrentActivePeriod = ageInMonths >= period.minMonths && ageInMonths <= period.maxMonths + 1
-            val shouldShowAgePrompt = isCurrentActivePeriod && ageInMonths > period.maxMonths && currentAiReport == null
-
-            state.copy(
-                currentPeriod = period,
-                currentAiReport = currentAiReport,
-                isCompleted = currentAiReport != null,
-                readiness = null,
-                showAgeTransitionPrompt = shouldShowAgePrompt,
-                summary = summary,
-                showSummary = isAllAnswered,
-                remainingQuestions = remaining,
-                isMinAnswersRequirementMet = met
-            )
+            DevelopmentStateReducer.applyPeriodSelection(state, period, ageInMonths)
         }
         child?.let {
             fetchReadiness(it.id, period.code)
@@ -357,7 +206,6 @@ class DevelopmentViewModel @Inject constructor(
     fun onAnswerChange(questionId: UUID, value: Double?) {
         if (value == null) {
             onAnswerCleared(questionId)
-            _uiState.update { it.copy(showSummary = false) }
             return
         }
         val period = _uiState.value.currentPeriod ?: return
@@ -371,86 +219,20 @@ class DevelopmentViewModel @Inject constructor(
     }
 
     fun onAnswerSelected(questionId: UUID, optionId: UUID) {
-        val currentState = _uiState.value
-        val existingAnswer = currentState.answers.find { it.questionId == questionId }
-
-        if (existingAnswer?.option?.id == optionId) {
-            return
-        }
-
-        val period = currentState.currentPeriod ?: return
-        val question = period.questions.find { it.id == questionId } ?: return
-        val option = question.options.find { it.id == optionId } ?: return
-
-        if (existingAnswer?.originalOptionId == optionId) {
-            _uiState.update { state ->
-                val newAnswerUI = existingAnswer.copy(option = option)
-                val newAnswers =
-                    state.answers.filterNot { it.questionId == questionId } + newAnswerUI
-                val (remaining, met) = calculateRequirementMet(newAnswers, state.pendingAnswers, state.currentPeriod)
-                val summary = state.currentPeriod?.questions?.toSummary(newAnswers) ?: state.summary
-                val isAllAnswered = summary.completed == summary.totalQuestions && summary.totalQuestions > 0
-                state.copy(
-                    answers = newAnswers,
-                    summary = summary,
-                    showSummary = state.showSummary || isAllAnswered,
-                    remainingQuestions = remaining,
-                    isMinAnswersRequirementMet = met
-                )
-            }
-            return
-        }
-
+        var shouldTriggerSave = false
         _uiState.update { state ->
-            val newAnswerUI = AnswerUI(
-                assessmentId = existingAnswer?.assessmentId,
-                questionId = questionId,
-                option = option,
-                originalOptionId = existingAnswer?.originalOptionId
-            )
-            val newAnswers = state.answers.filterNot { it.questionId == questionId } + newAnswerUI
-            val newPending = state.pendingAnswers + (questionId to Answer(questionId, optionId))
-            val (remaining, met) = calculateRequirementMet(newAnswers, newPending, state.currentPeriod)
-            val summary = state.currentPeriod?.questions?.toSummary(newAnswers) ?: state.summary
-            val isAllAnswered = summary.completed == summary.totalQuestions && summary.totalQuestions > 0
-            state.copy(
-                answers = newAnswers,
-                pendingAnswers = newPending,
-                summary = summary,
-                showSummary = state.showSummary || isAllAnswered,
-                remainingQuestions = remaining,
-                isMinAnswersRequirementMet = met
-            )
+            val result = DevelopmentStateReducer.applyAnswerSelection(state, questionId, optionId)
+                ?: return@update state
+            shouldTriggerSave = result.shouldTriggerAutoSave
+            result.state
         }
-        _saveTrigger.tryEmit(Unit)
+        if (shouldTriggerSave) {
+            _saveTrigger.tryEmit(Unit)
+        }
     }
 
     fun onAnswerCleared(questionId: UUID) {
-        _uiState.update { state ->
-            val newAnswers = state.answers.map {
-                if (it.questionId == questionId) it.copy(option = null) else it
-            }
-            val (remaining, met) = calculateRequirementMet(newAnswers, state.pendingAnswers, state.currentPeriod)
-            val summary = state.currentPeriod?.questions?.toSummary(newAnswers) ?: state.summary
-            state.copy(
-                answers = newAnswers,
-                summary = summary,
-                showSummary = false,
-                remainingQuestions = remaining,
-                isMinAnswersRequirementMet = met
-            )
-        }
-    }
-
-    private fun calculateRequirementMet(
-        answers: List<AnswerUI>,
-        pendingAnswers: Map<UUID, Answer>,
-        period: LifePeriod?
-    ): Pair<Int, Boolean> {
-        val answeredIds = answers.filter {
-            it.option != null && (it.assessmentId != null || pendingAnswers.containsKey(it.questionId))
-        }.map { it.questionId }.toSet()
-        return PeriodReadinessCalculator.calculateRequirementMet(period, answeredIds)
+        _uiState.update { state -> DevelopmentStateReducer.applyAnswerCleared(state, questionId) }
     }
 
     fun completePeriod(allowEarlyTransition: Boolean = false) {
@@ -466,9 +248,7 @@ class DevelopmentViewModel @Inject constructor(
                 )
             }
 
-            // Client-side quick check: if minimum requirement is not met, show early transition dialog directly
-            val currentState = _uiState.value
-            if (!currentState.isMinAnswersRequirementMet && !allowEarlyTransition) {
+            if (!_uiState.value.isMinAnswersRequirementMet && !allowEarlyTransition) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -478,18 +258,12 @@ class DevelopmentViewModel @Inject constructor(
                 }
                 return@launch
             }
-            _uiState.update {
-                it.copy(
-                    isLoading = true,
-                    error = null,
-                    showEarlyTransitionDialog = false
-                )
-            }
 
-            // Final Guard: Check readiness one last time before actual completion
-            val readinessResult = getPeriodReadinessUseCase(childId, period.code)
-            val readiness = readinessResult.getOrNull()
-            AppLogger.d(TAG, "completePeriod READINESS: childId=$childId periodCode=${period.code} readiness=$readiness reasons=${readiness?.reasons} isReady=${readiness?.isReady}")
+            val readiness = completionCoordinator.fetchReadiness(childId, period.code).getOrNull()
+            AppLogger.d(
+                TAG,
+                "completePeriod READINESS: childId=$childId periodCode=${period.code} readiness=$readiness reasons=${readiness?.reasons} isReady=${readiness?.isReady}"
+            )
 
             if (readiness != null) {
                 _uiState.update { it.copy(readiness = readiness) }
@@ -505,10 +279,9 @@ class DevelopmentViewModel @Inject constructor(
                 }
             }
 
-            // Final save if pending
             val state = _uiState.value
             state.pendingAnswers.forEach { (qId, pending) ->
-                saveAssessmentDraftUseCase(
+                completionCoordinator.saveDraft(
                     periodId = period.id,
                     childId = childId,
                     skillAssessmentId = state.answers.find { it.questionId == qId }?.assessmentId,
@@ -516,7 +289,7 @@ class DevelopmentViewModel @Inject constructor(
                 )
             }
 
-            val result = completeLifePeriodUseCase(childId, period.code, allowEarlyTransition)
+            val result = completionCoordinator.completePeriod(childId, period.code, allowEarlyTransition)
 
             if (result.isSuccess) {
                 val completionResult = result.getOrThrow()
@@ -527,17 +300,14 @@ class DevelopmentViewModel @Inject constructor(
                         completionResult = completionResult
                     )
                 }
-                val reportId = completionResult.reportId
-                if (reportId != null) {
-                    waitForReport(
-                        reportId = reportId,
-                        childId = childId
-                    )
+                completionResult.reportId?.let { reportId ->
+                    waitForReport(reportId = reportId, childId = childId)
                 }
             } else {
                 val error = result.exceptionOrNull()
                 AppLogger.e(TAG, "completePeriod FAILED: childId=$childId periodCode=${period.code}", error)
-                val domainError = (error as? DomainError) ?: DomainError.UnknownError(error?.message ?: "Unknown error", error)
+                val domainError = (error as? DomainError)
+                    ?: DomainError.UnknownError(error?.message ?: "Unknown error", error)
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -551,14 +321,14 @@ class DevelopmentViewModel @Inject constructor(
     private fun waitForReport(reportId: UUID, childId: UUID) {
         viewModelScope.launch {
             _uiState.update { it.copy(isPollingReport = true) }
-            pollReportStatusUseCase(reportId).collect { result ->
+            completionCoordinator.pollReport(reportId, childId).collect { result ->
                 result.onSuccess { isReady ->
                     if (isReady) {
-                        syncChildAiReportsUseCase(childId = childId)
                         _uiState.update { it.copy(isPollingReport = false) }
                     }
                 }.onFailure { error ->
-                    val domainError = (error as? DomainError) ?: DomainError.UnknownError(error.message ?: "Unknown error", error)
+                    val domainError = (error as? DomainError)
+                        ?: DomainError.UnknownError(error.message ?: "Unknown error", error)
                     _uiState.update { it.copy(isPollingReport = false, error = domainError) }
                 }
             }
@@ -577,20 +347,8 @@ class DevelopmentViewModel @Inject constructor(
         val child = selectedChild.value
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, error = null) }
-            val periodsRes = syncLifePeriodsUseCase(force = true)
-            val assessmentsRes = child?.let { syncChildAssessmentsUseCase(childId = it.id) }
-            val reportsRes = child?.let { syncChildAiReportsUseCase(childId = it.id) }
-
-            val firstFailure = periodsRes.exceptionOrNull()
-                ?: assessmentsRes?.exceptionOrNull()
-                ?: reportsRes?.exceptionOrNull()
-
-            if (firstFailure != null) {
-                AppLogger.e(TAG, "Refresh error", firstFailure)
-                _uiState.update { it.copy(error = DomainError.fromThrowable(firstFailure), isRefreshing = false) }
-            } else {
-                _uiState.update { it.copy(isRefreshing = false) }
-            }
+            val error = syncCoordinator.refresh(child?.id)
+            _uiState.update { it.copy(error = error, isRefreshing = false) }
         }
     }
 

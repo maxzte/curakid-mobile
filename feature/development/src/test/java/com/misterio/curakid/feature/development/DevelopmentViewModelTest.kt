@@ -164,18 +164,23 @@ class DevelopmentViewModelTest {
     }
 
     private fun createViewModel() = DevelopmentViewModel(
-        getLifePeriodsUseCase = getLifePeriodsUseCase,
-        getChildAssessmentsUseCase = getChildAssessmentsUseCase,
-        syncLifePeriodsUseCase = syncLifePeriodsUseCase,
-        syncChildAssessmentsUseCase = syncChildAssessmentsUseCase,
-        completeLifePeriodUseCase = completeLifePeriodUseCase,
-        getMeasurementsUseCase = getMeasurementsUseCase,
         getChildUseCase = getChildUseCase,
-        saveAssessmentDraftUseCase = saveAssessmentDraftUseCase,
-        getChildAiReportsUseCase = getChildAiReportsUseCase,
-        syncChildAiReportsUseCase = syncChildAiReportsUseCase,
-        pollReportStatusUseCase = pollReportStatusUseCase,
-        getPeriodReadinessUseCase = getPeriodReadinessUseCase
+        syncCoordinator = DevelopmentSyncCoordinator(
+            getLifePeriodsUseCase = getLifePeriodsUseCase,
+            getChildAssessmentsUseCase = getChildAssessmentsUseCase,
+            getChildAiReportsUseCase = getChildAiReportsUseCase,
+            getMeasurementsUseCase = getMeasurementsUseCase,
+            syncLifePeriodsUseCase = syncLifePeriodsUseCase,
+            syncChildAssessmentsUseCase = syncChildAssessmentsUseCase,
+            syncChildAiReportsUseCase = syncChildAiReportsUseCase,
+        ),
+        completionCoordinator = PeriodCompletionCoordinator(
+            saveAssessmentDraftUseCase = saveAssessmentDraftUseCase,
+            getPeriodReadinessUseCase = getPeriodReadinessUseCase,
+            completeLifePeriodUseCase = completeLifePeriodUseCase,
+            pollReportStatusUseCase = pollReportStatusUseCase,
+            syncChildAiReportsUseCase = syncChildAiReportsUseCase,
+        ),
     )
 
     @Test
