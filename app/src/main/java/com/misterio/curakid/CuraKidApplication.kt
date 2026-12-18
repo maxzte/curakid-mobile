@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.misterio.curakid.core.common.log.AppLogger
+import com.misterio.curakid.diagnostics.StrictModeConfigurator
 import com.misterio.curakid.logging.ReleaseTree
 import com.misterio.curakid.logging.TimberLogSink
 import dagger.hilt.android.HiltAndroidApp
@@ -19,6 +20,7 @@ class CuraKidApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        StrictModeConfigurator.configure(BuildConfig.DEBUG)
         val crashlytics = FirebaseCrashlytics.getInstance()
         crashlytics.setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG)
         if (BuildConfig.DEBUG) {
