@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -77,17 +78,19 @@ class MainViewModel @Inject constructor(
         _pendingReportId.value = null
     }
 
-    val isPasscodeEnabled: StateFlow<Boolean> =
-        getIsPasscodeEnabledUseCase().stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = true
-        )
+    private val passcodeEnabledFlow = getIsPasscodeEnabledUseCase()
+        .shareIn(scope = viewModelScope, started = SharingStarted.Eagerly, replay = 1)
+
+    val isPasscodeEnabled: StateFlow<Boolean> = passcodeEnabledFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = true
+    )
 
     val startDestination: StateFlow<Route?> =
         combine(
             getAuthStateUseCase(),
-            isPasscodeEnabled,
+            passcodeEnabledFlow,
             passcodeUnlocked
         ) { authState, isPasscodeEnabled, unlocked ->
             if (isPasscodeEnabled && !unlocked) {
