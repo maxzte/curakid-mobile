@@ -1,7 +1,9 @@
 package com.misterio.curakid.feature.profile
 
+import androidx.compose.runtime.Immutable
 import com.misterio.core.domain.model.Gender
 
+@Immutable
 data class AddChildFormState(
     val name: String = "",
     val birthDateMillis: Long = 0L,

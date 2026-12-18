@@ -25,6 +25,7 @@ data class CalendarUiState(
     val quickPreview: UiText? = null
 )
 
+@Immutable
 data class EventFormState(
     val id: UUID? = null,
     val title: String = "",

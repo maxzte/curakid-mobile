@@ -1,5 +1,6 @@
 package com.misterio.curakid.feature.profile
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.misterio.core.domain.usecase.ClearPasscodeUseCase
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
+@Immutable
 data class PasscodeUiState(
     val passcode: String = "",
     val confirmPasscode: String = "",

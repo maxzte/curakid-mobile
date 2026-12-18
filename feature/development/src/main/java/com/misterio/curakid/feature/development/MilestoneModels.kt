@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.misterio.core.domain.model.Question
@@ -73,6 +74,7 @@ enum class MilestoneCategory(
     }
 }
 
+@Immutable
 data class MilestoneSummary(
     val totalQuestions: Int,
     val answeredYes: Int,
