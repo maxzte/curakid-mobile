@@ -1,0 +1,57 @@
+package com.misterio.curakid
+
+import androidx.navigation3.runtime.NavKey
+import com.misterio.curakid.core.common.PasscodeMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.UUID
+
+class MainNavigationSecurityAndTabsTest {
+
+    @Test
+    fun `isSensitiveDestination returns true when startDestination is null (fail-closed)`() {
+        assertTrue(isSensitiveDestination(startDestination = null, currentEntry = Route.HomeRoot))
+        assertTrue(isSensitiveDestination(startDestination = null, currentEntry = null))
+    }
+
+    @Test
+    fun `isSensitiveDestination returns true when startDestination is Passcode`() {
+        assertTrue(
+            isSensitiveDestination(
+                startDestination = Route.Passcode(PasscodeMode.UNLOCK),
+                currentEntry = Route.HomeRoot
+            )
+        )
+    }
+
+    @Test
+    fun `isSensitiveDestination returns false for Login and RegisterChild`() {
+        assertFalse(isSensitiveDestination(startDestination = Route.Login, currentEntry = Route.HomeRoot))
+        assertFalse(isSensitiveDestination(startDestination = Route.RegisterChild, currentEntry = Route.HomeRoot))
+    }
+
+    @Test
+    fun `isSensitiveDestination checks currentEntry when startDestination is HomeRoot`() {
+        assertTrue(isSensitiveDestination(Route.HomeRoot, Route.Passcode(PasscodeMode.SETUP)))
+        assertTrue(isSensitiveDestination(Route.HomeRoot, Route.AiReport(UUID.randomUUID())))
+        assertTrue(isSensitiveDestination(Route.HomeRoot, Route.Chat))
+        assertFalse(isSensitiveDestination(Route.HomeRoot, Route.HomeRoot))
+        assertFalse(isSensitiveDestination(Route.HomeRoot, Route.CalendarRoot.DEFAULT))
+        assertFalse(isSensitiveDestination(Route.HomeRoot, Route.Settings))
+    }
+
+    @Test
+    fun `toBottomTabOrNull maps root routes including parameterized CalendarRoot`() {
+        assertEquals(BottomTab.HOME, Route.HomeRoot.toBottomTabOrNull())
+        assertEquals(BottomTab.CALENDAR, Route.CalendarRoot.DEFAULT.toBottomTabOrNull())
+        assertEquals(BottomTab.CALENDAR, Route.CalendarRoot(eventId = UUID.randomUUID()).toBottomTabOrNull())
+        assertEquals(BottomTab.GROWTH, Route.GrowthRoot.toBottomTabOrNull())
+        assertEquals(BottomTab.PROFILE, Route.ProfileRoot.toBottomTabOrNull())
+        assertNull(Route.Settings.toBottomTabOrNull())
+        assertNull(Route.Chat.toBottomTabOrNull())
+        assertNull((null as NavKey?).toBottomTabOrNull())
+    }
+}

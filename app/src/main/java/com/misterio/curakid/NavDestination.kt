@@ -85,6 +85,14 @@ sealed interface Route : NavKey {
     data class Passcode(val mode: PasscodeMode) : Route
 }
 
+internal fun NavKey?.toBottomTabOrNull(): BottomTab? = when (this) {
+    Route.HomeRoot -> BottomTab.HOME
+    is Route.CalendarRoot -> BottomTab.CALENDAR
+    Route.GrowthRoot -> BottomTab.GROWTH
+    Route.ProfileRoot -> BottomTab.PROFILE
+    else -> null
+}
+
 enum class BottomTab(
     val icon: ImageVector,
     @param:StringRes val labelRes: Int,

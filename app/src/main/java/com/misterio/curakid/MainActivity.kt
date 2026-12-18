@@ -138,6 +138,19 @@ class MainActivity : FragmentActivity() {
     }
 }
 
+/**
+ * Decides whether FLAG_SECURE must stay on. Fail-closed while the start destination is unresolved.
+ */
+internal fun isSensitiveDestination(startDestination: Route?, currentEntry: NavKey?): Boolean =
+    when (startDestination) {
+        null -> true
+        is Route.Passcode -> true
+        Route.HomeRoot -> currentEntry is Route.Passcode ||
+                currentEntry is Route.AiReport ||
+                currentEntry is Route.Chat
+        else -> false
+    }
+
 @Composable
 fun MainNavigation(
     viewModel: MainViewModel,
@@ -196,10 +209,8 @@ fun MainNavigation(
     val currentEntry = currentStack.lastOrNull()
 
     // Secure sensitive screens (medical reports, chat, passcode) against screen recording / recent task snapshots
-    LaunchedEffect(currentEntry) {
-        val isSensitiveScreen = currentEntry is Route.Passcode ||
-                currentEntry is Route.AiReport ||
-                currentEntry is Route.Chat
+    LaunchedEffect(startDestination, currentEntry) {
+        val isSensitiveScreen = isSensitiveDestination(startDestination, currentEntry)
         (context as? android.app.Activity)?.window?.let { window ->
             if (isSensitiveScreen) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -334,10 +345,8 @@ fun MainNavigation(
                                 ),
                                 onBack = { navigator.goBack() },
                                 transitionSpec = {
-                                    val initialTab =
-                                        BottomTab.entries.find { it.root.toString() == initialState.key.toString() }
-                                    val targetTab =
-                                        BottomTab.entries.find { it.root.toString() == targetState.key.toString() }
+                                    val initialTab = (initialState.key as? NavKey).toBottomTabOrNull()
+                                    val targetTab = (targetState.key as? NavKey).toBottomTabOrNull()
 
                                     if (initialTab != null && targetTab != null && initialTab != targetTab) {
                                         val direction =
