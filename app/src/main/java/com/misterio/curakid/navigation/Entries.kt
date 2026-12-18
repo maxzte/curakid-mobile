@@ -4,6 +4,7 @@ package com.misterio.curakid.navigation
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.misterio.curakid.BuildConfig
 import com.misterio.curakid.Route
 import com.misterio.curakid.core.common.PasscodeMode
 import com.misterio.curakid.feature.calendar.CalendarScreen
@@ -80,6 +81,7 @@ fun EntryProviderScope<NavKey>.profileEntry(
     }
     entry<Route.Settings> {
         SettingsScreen(
+            appVersion = BuildConfig.VERSION_NAME,
             onBack = onBack,
             onNavigateToPasscode = onNavigateToPasscode
         )

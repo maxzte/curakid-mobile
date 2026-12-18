@@ -40,6 +40,7 @@ import com.misterio.curakid.core.common.PasscodeMode
 
 @Composable
 fun SettingsScreen(
+    appVersion: String,
     onBack: () -> Unit,
     onNavigateToPasscode: (PasscodeMode) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
@@ -50,6 +51,7 @@ fun SettingsScreen(
     val deleteState by viewModel.deleteState.collectAsStateWithLifecycle()
 
     SettingsContent(
+        appVersion = appVersion,
         isNotificationsEnabled = isNotificationsEnabled,
         isPasscodeEnabled = isPasscodeEnabled,
         showDeleteDialog = showDeleteDialog,
@@ -65,6 +67,7 @@ fun SettingsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsContent(
+    appVersion: String,
     isNotificationsEnabled: Boolean,
     isPasscodeEnabled: Boolean,
     showDeleteDialog: Boolean,
@@ -199,7 +202,7 @@ fun SettingsContent(
             Spacer(modifier = Modifier.height(16.dp))
             
             Text(
-                text = stringResource(R.string.app_version, "1.0.0"),
+                text = stringResource(R.string.app_version, appVersion),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -213,6 +216,7 @@ fun SettingsContent(
 private fun SettingsScreenPreview() {
     CurakidTheme {
         SettingsContent(
+            appVersion = "1.0.0",
             isNotificationsEnabled = true,
             isPasscodeEnabled = false,
             showDeleteDialog = false,
