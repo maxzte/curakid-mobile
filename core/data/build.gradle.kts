@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "com.misterio.core.data"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
 
     testOptions {
         unitTests.isReturnDefaultValues = true

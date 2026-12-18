@@ -15,8 +15,16 @@ plugins {
     jacoco
 }
 
+val kotlinMetadataJvm = libs.kotlin.metadata.jvm.get()
+
 subprojects {
     apply(plugin = "jacoco")
+
+    configurations.configureEach {
+        resolutionStrategy.force(
+            "${kotlinMetadataJvm.module.group}:${kotlinMetadataJvm.module.name}:${kotlinMetadataJvm.version}"
+        )
+    }
 
     configure<JacocoPluginExtension> {
         toolVersion = "0.8.14"

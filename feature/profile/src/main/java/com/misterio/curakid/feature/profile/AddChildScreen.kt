@@ -176,18 +176,6 @@ fun AddChildContent(
                     Text(text = stringResource(R.string.add_child_birth_date))
                 }
             },
-            headlineContent = {
-                Text(
-                    text = if (formState.birthDateMillis == 0L) {
-                        stringResource(R.string.add_child_select_birth_date)
-                    } else {
-                        Instant.ofEpochMilli(formState.birthDateMillis)
-                            .atZone(ZoneId.systemDefault())
-                            .toLocalDate()
-                            .toString()
-                    }
-                )
-            },
             trailingContent = {
                 Icon(
                     imageVector = Icons.Default.CalendarMonth,
@@ -197,7 +185,18 @@ fun AddChildContent(
             modifier = Modifier
                 .clip(CurakidTheme.shapes.medium)
                 .clickable { showDatePickerDialog = true }
-        )
+        ) {
+            Text(
+                text = if (formState.birthDateMillis == 0L) {
+                    stringResource(R.string.add_child_select_birth_date)
+                } else {
+                    Instant.ofEpochMilli(formState.birthDateMillis)
+                        .atZone(ZoneId.systemDefault())
+                        .toLocalDate()
+                        .toString()
+                }
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 

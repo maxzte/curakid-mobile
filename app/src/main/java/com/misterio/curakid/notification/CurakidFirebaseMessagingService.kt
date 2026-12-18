@@ -51,16 +51,6 @@ class CurakidFirebaseMessagingService : FirebaseMessagingService() {
     private val serviceScope: CoroutineScope
         get() = serviceScopeLazy.value
 
-    override fun onNewToken(token: String) {
-        super.onNewToken(token)
-        serviceScope.launch {
-            suspendRunCatching {
-                notificationRepository.registerDeviceToken(token)
-                appDataStore.saveFcmToken(token)
-            }
-        }
-    }
-
     override fun onRegistered(installationId: String) {
         super.onRegistered(installationId)
         serviceScope.launch {

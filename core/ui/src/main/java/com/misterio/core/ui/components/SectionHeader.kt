@@ -18,13 +18,6 @@ fun SectionHeader(
 ) {
     ListItem(
         modifier = Modifier.fillMaxWidth(),
-        headlineContent = {
-            Text(
-                text = title,
-                style = CurakidTheme.typography.titleMedium,
-                color = CurakidTheme.colors.onBackground
-            )
-        },
         trailingContent = {
             if (actionLabel.isNotEmpty()) {
                 TextButton(
@@ -42,5 +35,11 @@ fun SectionHeader(
         colors = ListItemDefaults.colors(
             containerColor = Color.Transparent
         )
-    )
+    ) {
+        Text(
+            text = title,
+            style = CurakidTheme.typography.titleMedium,
+            color = CurakidTheme.colors.onBackground
+        )
+    }
 }

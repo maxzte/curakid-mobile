@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 
 @Singleton
 class AiRepositoryImpl @Inject constructor(
@@ -55,7 +56,7 @@ class AiRepositoryImpl @Inject constructor(
             }
 
             attempts++
-            delay(3000)
+            delay(3000.milliseconds)
         }
 
         if (attempts >= maxAttempts) {

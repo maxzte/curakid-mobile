@@ -20,9 +20,10 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -65,7 +66,6 @@ fun MeasurementActionSelectionSheet(
 
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                headlineContent = { Text(stringResource(R.string.measurement_weight_and_height)) },
                 leadingContent = {
                     Icon(
                         Icons.Default.MonitorWeight,
@@ -73,16 +73,19 @@ fun MeasurementActionSelectionSheet(
                     )
                 },
                 modifier = Modifier.clickable { onWeightHeightClick() }
-            )
+            ) {
+                Text(stringResource(R.string.measurement_weight_and_height))
+            }
 
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                headlineContent = { Text(stringResource(R.string.measurement_head_circ)) },
                 leadingContent = {
                     Icon(Icons.Default.Face, contentDescription = null)
                 },
                 modifier = Modifier.clickable { onHeadCircClick() }
-            )
+            ) {
+                Text(stringResource(R.string.measurement_head_circ))
+            }
         }
     }
 }
@@ -97,7 +100,10 @@ fun AddMeasurementBottomSheet(
     onDismiss: () -> Unit,
     onDoneClick: (weight: Double?, height: Double?) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     val weight = initialWeight ?: 0.0
     var weightWhole by rememberSaveable(weight) { mutableDoubleStateOf(floor(weight)) }
@@ -207,7 +213,10 @@ fun AddHeadCircBottomSheet(
     onDismiss: () -> Unit,
     onDoneClick: (Double) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     val initialValue = prevHeadCirc ?: 40.0
     var headCircWhole by rememberSaveable(initialValue) { mutableDoubleStateOf(floor(initialValue)) }

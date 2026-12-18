@@ -17,6 +17,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -186,7 +187,7 @@ class ChildRepositoryImplTest {
     fun syncPending_childNotFoundOnServer_fallsBackToCreateChild() = runTest {
         val unsyncedChild = testChildEntity.copy(isSynced = false)
         coEvery { childDao.getUnsyncedChildren() } returns listOf(unsyncedChild)
-        val errorResponseBody = okhttp3.ResponseBody.create(null, "Not found")
+        val errorResponseBody = "Not found".toResponseBody(null)
         coEvery { childApi.updateChild(testChildId, any()) } returns Response.error(404, errorResponseBody)
         val remoteDto = ChildResponse(
             id = testChildId,

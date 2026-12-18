@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
@@ -34,10 +37,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.misterio.core.domain.model.Child
@@ -51,15 +52,14 @@ fun SelectedChildCard(
     modifier: Modifier = Modifier
 ) {
     var isEditing by remember(child.id) { mutableStateOf(false) }
-    var editedName by remember(child.id, isEditing) {
-        mutableStateOf(
-            TextFieldValue(
-                text = child.name,
-                selection = TextRange(child.name.length)
-            )
-        )
-    }
+    val editedNameState = rememberTextFieldState(initialText = child.name)
     val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(child.id, isEditing) {
+        if (isEditing) {
+            editedNameState.setTextAndPlaceCursorAtEnd(child.name)
+        }
+    }
 
     val birthDateString = child.birthDate.toMediumDate()
     val bornPrefix = stringResource(R.string.born_prefix)
@@ -94,12 +94,11 @@ fun SelectedChildCard(
             Column(modifier = Modifier.weight(1f)) {
                 if (isEditing) {
                     BasicTextField(
-                        value = editedName,
-                        onValueChange = { editedName = it },
+                        state = editedNameState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(focusRequester),
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = TextStyle(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
@@ -130,7 +129,7 @@ fun SelectedChildCard(
             IconButton(
                 onClick = {
                     if (isEditing) {
-                        val trimmedName = editedName.text.trim()
+                        val trimmedName = editedNameState.text.toString().trim()
                         if (trimmedName.isNotBlank()) {
                             onSave(child.copy(name = trimmedName))
                         }
