@@ -85,7 +85,9 @@ val jacocoFileFilter = listOf(
     "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*",
     "**/*Test*.*", "android/**/*.*", "**/*Hilt*.*", "**/Hilt_*.*",
     "**/*_Factory.*", "**/*_MembersInjector.*", "**/*_HiltModules*.*",
-    "**/*Module_*Factory.*", "**/*_Provide*Factory.*"
+    "**/*Module_*Factory.*", "**/*_Provide*Factory.*",
+    "**/*_Impl.*", "**/*_Impl$*.*",
+    "**/hilt_aggregated_deps/**", "**/dagger/**", "**/Dagger*.*"
 )
 
 fun Project.jacocoDebugClasses(leafProjects: List<Project>) = leafProjects.map { subproject ->
@@ -149,7 +151,7 @@ tasks.register<JacocoCoverageVerification>("jacocoRootVerification") {
             limit {
                 counter = "INSTRUCTION"
                 value = "COVEREDRATIO"
-                minimum = "0.15".toBigDecimal()
+                minimum = "0.19".toBigDecimal()
             }
         }
     }

@@ -3,8 +3,10 @@ package com.misterio.curakid.feature.development
 import com.misterio.core.domain.model.ChartNormPoint
 import com.misterio.core.domain.model.Child
 import com.misterio.core.domain.model.Measurement
+import com.misterio.core.domain.util.AgeCalculator
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.abs
 
 data class GrowthChartPeriod(val start: Double, val end: Double)
 
@@ -46,6 +48,75 @@ object GrowthChartCalculator {
             else -> 30.44 // Months
         }
     }
+
+    fun resolveAutoPeriodLabel(currentAgeMonths: Double, lifePeriods: List<String>): String =
+        lifePeriods.find { label ->
+            val period = parsePeriod(label, lifePeriods)
+            currentAgeMonths >= period.start && currentAgeMonths <= period.end
+        } ?: "0-72"
+
+    fun filterAndSortChartMeasurements(
+        child: Child?,
+        measurements: List<Measurement>,
+        chartType: GrowthChartType,
+        autoPeriodLabel: String,
+        lifePeriods: List<String>,
+        maxAgeMonths: Double = 72.0
+    ): List<Measurement> {
+        val baseData = when (chartType) {
+            GrowthChartType.WeightForAge -> measurements.filter { it.weight != null }
+            GrowthChartType.HeightForAge -> measurements.filter { it.height != null }
+            GrowthChartType.WeightForHeight -> measurements.filter { it.weight != null && it.height != null }
+            GrowthChartType.BMI -> measurements.filter { it.weight != null && it.height != null }
+            GrowthChartType.HeadCircumference -> measurements.filter { it.headCirc != null }
+        }
+
+        if (child == null) return emptyList()
+
+        val filtered = if (chartType == GrowthChartType.WeightForHeight) {
+            baseData.filter { m ->
+                val month = AgeCalculator.calculateAgeInMonthsExact(child.effectiveBirthDate, m.date.toLocalDate())
+                month <= maxAgeMonths
+            }
+        } else {
+            val period = parsePeriod(autoPeriodLabel, lifePeriods)
+            baseData.filter { m ->
+                val month = AgeCalculator.calculateAgeInMonthsExact(child.effectiveBirthDate, m.date.toLocalDate())
+                month >= period.start && month <= period.end
+            }
+        }
+
+        return when (chartType) {
+            GrowthChartType.WeightForHeight -> filtered.sortedBy { it.height }
+            else -> filtered.sortedBy { it.date }
+        }
+    }
+
+    fun buildMeasurementByXMap(
+        child: Child?,
+        chartData: List<Measurement>,
+        chartType: GrowthChartType,
+        autoPeriodLabel: String,
+        lifePeriods: List<String>
+    ): Map<Double, Measurement> {
+        if (child == null) return emptyMap()
+
+        val isWfh = chartType == GrowthChartType.WeightForHeight
+        val period = parsePeriod(autoPeriodLabel, lifePeriods)
+        val xUnitScale = getXScale(isWfh, period)
+
+        return chartData.associateBy { m ->
+            if (isWfh) {
+                m.height ?: 0.0
+            } else {
+                val days = AgeCalculator.calculateAgeInDays(child.effectiveBirthDate, m.date.toLocalDate()).toDouble()
+                roundForChart((days - (period.start * 30.44)) / xUnitScale)
+            }
+        }
+    }
+
+    fun findNearestMarkerX(targetX: Double, keys: Set<Double>, tolerance: Double = 0.1): Double? =
+        keys.minByOrNull { abs(it - targetX) }?.takeIf { abs(it - targetX) < tolerance }
 
     fun computeChartData(
         child: Child,

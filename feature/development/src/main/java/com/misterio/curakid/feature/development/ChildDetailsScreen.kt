@@ -15,12 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,13 +41,6 @@ import com.misterio.core.ui.components.itemWrapper
 import com.misterio.core.ui.components.rememberListContentPadding
 import com.misterio.core.ui.theme.CurakidTheme
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
-import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
-import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 @Composable
 fun ChildDetailsScreen(
@@ -78,47 +69,33 @@ fun ChildDetailsScreen(
     var showAddMeasurementSheet by remember { mutableStateOf(false) }
     var showAddHeadCircSheet by remember { mutableStateOf(false) }
 
-    if (showActionSelectionSheet) {
-        MeasurementActionSelectionSheet(
-            onDismiss = { showActionSelectionSheet = false },
-            onWeightHeightClick = {
-                showActionSelectionSheet = false
-                showAddMeasurementSheet = true
-            },
-            onHeadCircClick = {
-                showActionSelectionSheet = false
-                showAddHeadCircSheet = true
-            }
-        )
-    }
-
-    if (showAddMeasurementSheet && child != null) {
-        AddMeasurementBottomSheet(
-            child = child,
-            initialWeight = measurements.firstOrNull { it.weight != null }?.weight,
-            initialHeight = measurements.firstOrNull { it.height != null }?.height,
-            weightNorm = viewModel.getNormRange(GrowthChartType.WeightForAge),
-            heightNorm = viewModel.getNormRange(GrowthChartType.HeightForAge),
-            onDismiss = { showAddMeasurementSheet = false },
-            onDoneClick = { weight, height ->
-                viewModel.addMeasurement(weight, height, null)
-                showAddMeasurementSheet = false
-            }
-        )
-    }
-
-    if (showAddHeadCircSheet && child != null) {
-        AddHeadCircBottomSheet(
-            childName = child.name,
-            prevHeadCirc = measurements.firstOrNull { it.headCirc != null }?.headCirc,
-            normRange = viewModel.getNormRange(GrowthChartType.HeadCircumference),
-            onDismiss = { showAddHeadCircSheet = false },
-            onDoneClick = { headCirc ->
-                viewModel.addMeasurement(null, null, headCirc)
-                showAddHeadCircSheet = false
-            }
-        )
-    }
+    ChildDetailsModalSheets(
+        child = child,
+        measurements = measurements,
+        showActionSelectionSheet = showActionSelectionSheet,
+        showAddMeasurementSheet = showAddMeasurementSheet,
+        showAddHeadCircSheet = showAddHeadCircSheet,
+        getNormRange = viewModel::getNormRange,
+        onDismissActionSelection = { showActionSelectionSheet = false },
+        onSelectWeightHeight = {
+            showActionSelectionSheet = false
+            showAddMeasurementSheet = true
+        },
+        onSelectHeadCirc = {
+            showActionSelectionSheet = false
+            showAddHeadCircSheet = true
+        },
+        onDismissAddMeasurement = { showAddMeasurementSheet = false },
+        onSaveWeightHeight = { weight, height ->
+            viewModel.addMeasurement(weight, height, null)
+            showAddMeasurementSheet = false
+        },
+        onDismissAddHeadCirc = { showAddHeadCircSheet = false },
+        onSaveHeadCirc = { headCirc ->
+            viewModel.addMeasurement(null, null, headCirc)
+            showAddHeadCircSheet = false
+        }
+    )
 
     ScreenContent(
         child = child,
@@ -147,7 +124,14 @@ private fun ScreenContent(
     lifePeriods: List<String>,
     onChartTypeChange: (GrowthChartType) -> Unit,
     onAddMeasurementClick: () -> Unit,
-    computeChartData: suspend (Child, List<Measurement>, List<ChartNormPoint>, GrowthChartType, String, List<String>) -> GrowthChartComputationResult,
+    computeChartData: suspend (
+        Child,
+        List<Measurement>,
+        List<ChartNormPoint>,
+        GrowthChartType,
+        String,
+        List<String>
+    ) -> GrowthChartComputationResult,
     modifier: Modifier = Modifier
 ) {
     TrackFab(show = true, icon = Icons.Default.Add, onClick = onAddMeasurementClick)
@@ -158,41 +142,17 @@ private fun ScreenContent(
     }
 
     val autoPeriodLabel = remember(currentAgeMonths, lifePeriods) {
-        lifePeriods.find { label ->
-            val period = GrowthChartCalculator.parsePeriod(label, lifePeriods)
-            currentAgeMonths >= period.start && currentAgeMonths <= period.end
-        } ?: "0-72"
+        GrowthChartCalculator.resolveAutoPeriodLabel(currentAgeMonths, lifePeriods)
     }
 
-    val maxAgeMonths = 72.0
     val chartData = remember(measurements, selectedChartType, child, autoPeriodLabel, lifePeriods) {
-        val baseData = when (selectedChartType) {
-            GrowthChartType.WeightForAge -> measurements.filter { it.weight != null }
-            GrowthChartType.HeightForAge -> measurements.filter { it.height != null }
-            GrowthChartType.WeightForHeight -> measurements.filter { it.weight != null && it.height != null }
-            GrowthChartType.BMI -> measurements.filter { it.weight != null && it.height != null }
-            GrowthChartType.HeadCircumference -> measurements.filter { it.headCirc != null }
-        }
-
-        if (child == null) return@remember emptyList<Measurement>()
-
-        val filtered = if (selectedChartType == GrowthChartType.WeightForHeight) {
-            baseData.filter { m ->
-                val month = AgeCalculator.calculateAgeInMonthsExact(child.effectiveBirthDate, m.date.toLocalDate())
-                month <= maxAgeMonths
-            }
-        } else {
-            val period = GrowthChartCalculator.parsePeriod(autoPeriodLabel, lifePeriods)
-            baseData.filter { m ->
-                val month = AgeCalculator.calculateAgeInMonthsExact(child.effectiveBirthDate, m.date.toLocalDate())
-                month >= period.start && month <= period.end
-            }
-        }
-
-        when (selectedChartType) {
-            GrowthChartType.WeightForHeight -> filtered.sortedBy { it.height }
-            else -> filtered.sortedBy { it.date }
-        }
+        GrowthChartCalculator.filterAndSortChartMeasurements(
+            child = child,
+            measurements = measurements,
+            chartType = selectedChartType,
+            autoPeriodLabel = autoPeriodLabel,
+            lifePeriods = lifePeriods
+        )
     }
 
     var selectedMarkerX by remember { mutableStateOf<Double?>(null) }
@@ -206,96 +166,36 @@ private fun ScreenContent(
     }
 
     val childMeasurementByX = remember(chartData, selectedChartType, child, autoPeriodLabel, lifePeriods) {
-        if (child == null) {
-            emptyMap()
-        } else {
-            val isWfh = selectedChartType == GrowthChartType.WeightForHeight
-            val period = GrowthChartCalculator.parsePeriod(autoPeriodLabel, lifePeriods)
-            val xUnitScale = GrowthChartCalculator.getXScale(isWfh, period)
-
-            chartData.associateBy { m ->
-                if (isWfh) {
-                    m.height ?: 0.0
-                } else {
-                    val days = AgeCalculator.calculateAgeInDays(child.effectiveBirthDate, m.date.toLocalDate()).toDouble()
-                    GrowthChartCalculator.roundForChart((days - (period.start * 30.44)) / xUnitScale)
-                }
-            }
-        }
+        GrowthChartCalculator.buildMeasurementByXMap(
+            child = child,
+            chartData = chartData,
+            chartType = selectedChartType,
+            autoPeriodLabel = autoPeriodLabel,
+            lifePeriods = lifePeriods
+        )
     }
 
     val selectedMeasurement = selectedMarkerX?.let { childMeasurementByX[it] }
-
-    val markerVisibilityListener = remember(childMeasurementByX) {
-        object : CartesianMarkerVisibilityListener {
-            override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
-                val x = targets.firstOrNull()?.x ?: return
-                selectedMarkerX = childMeasurementByX.keys.minByOrNull { abs(it - x) }
-                    ?.takeIf { abs(it - x) < 0.1 }
-            }
-
-            override fun onUpdated(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
-                val x = targets.firstOrNull()?.x ?: return
-                selectedMarkerX = childMeasurementByX.keys.minByOrNull { abs(it - x) }
-                    ?.takeIf { abs(it - x) < 0.1 }
-            }
-
-            override fun onHidden(marker: CartesianMarker) {
-                selectedMarkerX = null
-            }
-        }
-    }
+    val markerVisibilityListener = rememberChartMarkerListener(
+        childMeasurementByX = childMeasurementByX,
+        onSelectedMarkerXChange = { selectedMarkerX = it }
+    )
 
     var chartReady by remember(selectedChartType) { mutableStateOf(false) }
-    val chartJob = remember { mutableStateOf<Job?>(null) }
-    val scope = rememberCoroutineScope()
 
-    DisposableEffect(chartData, child, norms, selectedChartType, autoPeriodLabel, lifePeriods) {
-        chartJob.value?.cancel()
-        chartReady = false
-
-        chartJob.value = scope.launch {
-            if (child == null || norms.isEmpty()) return@launch
-
-            val result = computeChartData(
-                child,
-                chartData,
-                norms,
-                selectedChartType,
-                autoPeriodLabel,
-                lifePeriods
-            )
-
-            if (isActive) {
-                chartRangeY = (result.minY * 0.95) to (result.maxY * 1.05)
-                hasNormsDrawn = result.filteredNorms.isNotEmpty()
-
-                modelProducer.runTransaction {
-                    lineModel {
-                        if (result.filteredNorms.isNotEmpty()) {
-                            val normXValues = result.filteredNorms.map { it.x }
-                            series(x = normXValues, y = result.filteredNorms.map { it.p3 })
-                            series(x = normXValues, y = result.filteredNorms.map { it.p15 })
-                            series(x = normXValues, y = result.filteredNorms.map { it.p50 })
-                            series(x = normXValues, y = result.filteredNorms.map { it.p85 })
-                            series(x = normXValues, y = result.filteredNorms.map { it.p97 })
-                        }
-                        if (result.filteredChildPoints.isNotEmpty()) {
-                            series(
-                                x = result.filteredChildPoints.map { it.first },
-                                y = result.filteredChildPoints.map { it.second }
-                            )
-                        }
-                    }
-                }
-                chartReady = true
-            }
-        }
-
-        onDispose {
-            chartJob.value?.cancel()
-        }
-    }
+    GrowthChartProducerEffect(
+        child = child,
+        chartData = chartData,
+        norms = norms,
+        selectedChartType = selectedChartType,
+        autoPeriodLabel = autoPeriodLabel,
+        lifePeriods = lifePeriods,
+        modelProducer = modelProducer,
+        computeChartData = computeChartData,
+        onChartReadyChange = { chartReady = it },
+        onChartRangeYChange = { chartRangeY = it },
+        onHasNormsDrawnChange = { hasNormsDrawn = it }
+    )
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
