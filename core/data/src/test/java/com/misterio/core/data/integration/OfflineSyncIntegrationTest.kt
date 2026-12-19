@@ -33,6 +33,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -45,6 +46,8 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -230,17 +233,18 @@ class OfflineSyncIntegrationTest {
         )
 
         // 1. Delete while server returns 503 -> soft-deleted locally, hidden from getEvents()
-        val recordedPaths = mutableListOf<String>()
-        var deleteResponseCode = 503
+        val recordedPaths = CopyOnWriteArrayList<String>()
+        val deleteResponseCode = AtomicInteger(503)
         mockWebServer.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path.orEmpty()
                 recordedPaths += "${request.method} $path"
                 return when {
                     request.method == "DELETE" && path == "/api/v1/children/$childId/events/$eventId" -> {
+                        val code = deleteResponseCode.get()
                         MockResponse()
-                            .setResponseCode(deleteResponseCode)
-                            .setBody(if (deleteResponseCode == 503) """{"message":"Service Unavailable"}""" else "")
+                            .setResponseCode(code)
+                            .setBody(if (code == 503) """{"message":"Service Unavailable"}""" else "")
                     }
                     request.method == "GET" && path == "/api/v1/children/$childId/events?page=0&size=100" -> {
                         MockResponse()
@@ -293,11 +297,12 @@ class OfflineSyncIntegrationTest {
         assertEquals(listOf(eventId), eventDao.getPendingDeleteEvents().map { it.id })
 
         // 3. Push sync with server returning 200 permanently deletes the event from Room
-        deleteResponseCode = 200
+        deleteResponseCode.set(200)
         val pushResult = eventRepository.syncPending()
         assertEquals(SyncResult.Success, pushResult)
         assertTrue(eventDao.getPendingDeleteEvents().isEmpty())
         assertTrue(eventRepository.getEvents(childId).first().isEmpty())
+        assertNull(eventDao.getEventById(eventId).first())
         assertEquals(
             "Expected DELETE requests for offline delete (503) and push sync (200), got: $recordedPaths",
             2,
