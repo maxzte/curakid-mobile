@@ -126,7 +126,7 @@ fun DevelopmentScreen(
 }
 
 @Composable
-private fun DevelopmentContent(
+internal fun DevelopmentContent(
     uiState: DevelopmentUiState,
     selectedChild: Child?,
     onPeriodSelect: (LifePeriod) -> Unit,

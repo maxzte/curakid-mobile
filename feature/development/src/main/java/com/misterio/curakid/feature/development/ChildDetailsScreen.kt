@@ -113,7 +113,7 @@ fun ChildDetailsScreen(
 }
 
 @Composable
-private fun ScreenContent(
+internal fun ScreenContent(
     child: Child?,
     measurements: List<Measurement>,
     norms: List<ChartNormPoint>,
