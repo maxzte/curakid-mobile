@@ -3,6 +3,7 @@ package com.misterio.curakid.notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -54,102 +55,20 @@ class CurakidFirebaseMessagingService : FirebaseMessagingService() {
     override fun onRegistered(installationId: String) {
         super.onRegistered(installationId)
         serviceScope.launch {
-            suspendRunCatching {
-                notificationRepository.registerDeviceToken(installationId)
-                appDataStore.saveFcmToken(installationId)
-            }
+            handleFcmTokenRegistered(installationId, notificationRepository, appDataStore)
         }
     }
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
-
         serviceScope.launch {
-            // Check for silent push sync
-            val type = remoteMessage.data["type"]
-            if (type == "DATA_SYNC") {
-                syncController.triggerSync()
-                return@launch
-            }
-
-            val isEnabled = settingsManager.isNotificationsEnabled.first()
-            if (!isEnabled) {
-                return@launch
-            }
-
-            val title = remoteMessage.notification?.title
-                ?: remoteMessage.data["title"]
-                ?: "CuraKid"
-            val body = remoteMessage.notification?.body
-                ?: remoteMessage.data["body"].orEmpty()
-
-            val eventId = remoteMessage.data[EventNotificationWorker.EXTRA_EVENT_ID]
-                ?: remoteMessage.data["eventId"]
-                ?: remoteMessage.data["event_id"]
-
-            // Sync with local WorkManager: cancel redundant local reminder if server already delivered push
-            if (!eventId.isNullOrBlank()) {
-                try {
-                    WorkManager.getInstance(applicationContext)
-                        .cancelUniqueWork("event_notification_$eventId")
-                } catch (e: IllegalStateException) {
-                    AppLogger.w(TAG, "Failed to cancel local reminder for $eventId", e)
-                }
-            }
-
-            showNotification(title, body, remoteMessage.data, eventId)
+            handleIncomingFcmMessage(
+                context = applicationContext,
+                remoteMessage = remoteMessage,
+                settingsManager = settingsManager,
+                syncController = syncController
+            )
         }
-    }
-
-    private fun showNotification(
-        title: String,
-        body: String,
-        data: Map<String, String>,
-        eventId: String?
-    ) {
-        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                FCM_CHANNEL_ID,
-                getString(R.string.fcm_channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = getString(R.string.fcm_channel_description)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            data.forEach { (key, value) ->
-                putExtra(key, value)
-            }
-        }
-
-        val notificationId = eventId?.hashCode() ?: System.currentTimeMillis().toInt()
-
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            notificationId,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val smallIcon = applicationInfo.icon.takeIf { it != 0 }
-            ?: android.R.drawable.ic_dialog_info
-
-        val notification = NotificationCompat.Builder(this, FCM_CHANNEL_ID)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setSmallIcon(smallIcon)
-            .setColor(0xFF90CAF9.toInt())
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
-
-        notificationManager.notify(notificationId, notification)
     }
 
     override fun onDestroy() {
@@ -161,7 +80,113 @@ class CurakidFirebaseMessagingService : FirebaseMessagingService() {
 
     companion object {
         const val FCM_CHANNEL_ID = "curakid_fcm_channel"
-        private const val TAG = "CurakidFcmService"
+        internal const val TAG = "CurakidFcmService"
     }
+}
+
+internal suspend fun handleFcmTokenRegistered(
+    installationId: String,
+    notificationRepository: NotificationRepository,
+    appDataStore: AppDataStore
+) {
+    suspendRunCatching {
+        notificationRepository.registerDeviceToken(installationId)
+        appDataStore.saveFcmToken(installationId)
+    }
+}
+
+internal suspend fun handleIncomingFcmMessage(
+    context: Context,
+    remoteMessage: RemoteMessage,
+    settingsManager: SettingsManager,
+    syncController: SyncController,
+    cancelLocalReminder: (String) -> Unit = { eventId ->
+        WorkManager.getInstance(context).cancelUniqueWork("event_notification_$eventId")
+    }
+) {
+    // Check for silent push sync
+    val type = remoteMessage.data["type"]
+    if (type == "DATA_SYNC") {
+        syncController.triggerSync()
+        return
+    }
+
+    val isEnabled = settingsManager.isNotificationsEnabled.first()
+    if (!isEnabled) {
+        return
+    }
+
+    val title = remoteMessage.notification?.title
+        ?: remoteMessage.data["title"]
+        ?: "CuraKid"
+    val body = remoteMessage.notification?.body
+        ?: remoteMessage.data["body"].orEmpty()
+
+    val eventId = remoteMessage.data[EventNotificationWorker.EXTRA_EVENT_ID]
+        ?: remoteMessage.data["eventId"]
+        ?: remoteMessage.data["event_id"]
+
+    // Sync with local WorkManager: cancel redundant local reminder if server already delivered push
+    if (!eventId.isNullOrBlank()) {
+        try {
+            cancelLocalReminder(eventId)
+        } catch (e: IllegalStateException) {
+            AppLogger.w(CurakidFirebaseMessagingService.TAG, "Failed to cancel local reminder for $eventId", e)
+        }
+    }
+
+    showFcmNotification(context, title, body, remoteMessage.data, eventId)
+}
+
+private fun showFcmNotification(
+    context: Context,
+    title: String,
+    body: String,
+    data: Map<String, String>,
+    eventId: String?
+) {
+    val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(
+            CurakidFirebaseMessagingService.FCM_CHANNEL_ID,
+            context.getString(R.string.fcm_channel_name),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = context.getString(R.string.fcm_channel_description)
+        }
+        notificationManager.createNotificationChannel(channel)
+    }
+
+    val intent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        data.forEach { (key, value) ->
+            putExtra(key, value)
+        }
+    }
+
+    val notificationId = eventId?.hashCode() ?: System.currentTimeMillis().toInt()
+
+    val pendingIntent = PendingIntent.getActivity(
+        context,
+        notificationId,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    val smallIcon = context.applicationInfo.icon.takeIf { it != 0 }
+        ?: android.R.drawable.ic_dialog_info
+
+    val notification = NotificationCompat.Builder(context, CurakidFirebaseMessagingService.FCM_CHANNEL_ID)
+        .setContentTitle(title)
+        .setContentText(body)
+        .setSmallIcon(smallIcon)
+        .setColor(0xFF90CAF9.toInt())
+        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        .setAutoCancel(true)
+        .setContentIntent(pendingIntent)
+        .build()
+
+    notificationManager.notify(notificationId, notification)
 }
 
