@@ -29,7 +29,8 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "curakid_db"
-        ).addMigrations(*DatabaseMigrations.ALL)
+        )
+        DatabaseMigrations.ALL.forEach { builder.addMigrations(it) }
         // Allow destructive migration only if explicitly running in debug/testing mode or before first store release
         if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             builder.fallbackToDestructiveMigration(false)

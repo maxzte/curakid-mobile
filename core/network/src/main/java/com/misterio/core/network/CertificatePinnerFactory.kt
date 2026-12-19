@@ -34,8 +34,8 @@ object CertificatePinnerFactory {
             }
         }
 
-        return CertificatePinner.Builder()
-            .add(host, *pins.toTypedArray())
-            .build()
+        val builder = CertificatePinner.Builder()
+        pins.forEach { pin -> builder.add(host, pin) }
+        return builder.build()
     }
 }
