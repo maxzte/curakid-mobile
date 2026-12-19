@@ -31,61 +31,59 @@ fun MessageList(
 
     if (isLoading && messages.isEmpty()) {
         ChatLoadingShimmer(modifier = modifier)
-    }
-
-    if (messages.isEmpty() && !isLoading) {
+    } else if (messages.isEmpty()) {
         ChatEmptyWelcomeState(
             suggestedPrompts = suggestedPrompts,
             onSuggestedPromptClick = onSuggestedPromptClick,
             modifier = modifier
         )
-    }
-
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 16.dp, horizontal = 16.dp),
-        reverseLayout = true
-    ) {
-        if (activeRedFlag) {
-            item(key = "active_red_flag_alert") {
-                UrgencyAlertCard(message = stringResource(R.string.chat_urgency_emergency_alert))
-            }
-        }
-
-        if (isLoading && reversedMessages.firstOrNull()?.userText.orEmpty().isNotEmpty()) {
-            item(key = "typing_indicator") {
-                TypingIndicatorBubble(
-                    statusText = streamingStatusText?.takeIf { it.isNotBlank() }
-                        ?: stringResource(R.string.chat_analyzing_status)
-                )
-            }
-        }
-
-        reversedMessages.forEach { message ->
-            val isUser = message.userText.isNotEmpty()
-            val parsedNode = message.parsedAstNode
-            val isStreaming = message.isStreaming
-
-            if (!isUser && !isStreaming && parsedNode != null) {
-                // If AI message had URGENT_RED_FLAG
-                if (message.urgencyLevel == "URGENT_RED_FLAG") {
-                    item(key = "${message.id}_alert") {
-                        UrgencyAlertCard(message = stringResource(R.string.chat_urgency_red_flag_alert))
-                    }
+    } else {
+        LazyColumn(
+            state = listState,
+            modifier = modifier.fillMaxSize(),
+            contentPadding = PaddingValues(vertical = 16.dp, horizontal = 16.dp),
+            reverseLayout = true
+        ) {
+            if (activeRedFlag) {
+                item(key = "active_red_flag_alert") {
+                    UrgencyAlertCard(message = stringResource(R.string.chat_urgency_emergency_alert))
                 }
-                renderMarkdownLazy(parsedNode, message.id)
-                if (message.verifiedSources.isNotEmpty()) {
-                    item(key = "${message.id}_sources") {
-                        VerifiedSourcesChips(sources = message.verifiedSources)
-                    }
+            }
+
+            if (isLoading && reversedMessages.firstOrNull()?.userText.orEmpty().isNotEmpty()) {
+                item(key = "typing_indicator") {
+                    TypingIndicatorBubble(
+                        statusText = streamingStatusText?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.chat_analyzing_status)
+                    )
                 }
-            } else {
-                item(
-                    key = message.id,
-                    contentType = if (isUser) "user" else "ai_streaming"
-                ) {
-                    MessageBubble(message = message)
+            }
+
+            reversedMessages.forEach { message ->
+                val isUser = message.userText.isNotEmpty()
+                val parsedNode = message.parsedAstNode
+                val isStreaming = message.isStreaming
+
+                if (!isUser && !isStreaming && parsedNode != null) {
+                    // If AI message had URGENT_RED_FLAG
+                    if (message.urgencyLevel == "URGENT_RED_FLAG") {
+                        item(key = "${message.id}_alert") {
+                            UrgencyAlertCard(message = stringResource(R.string.chat_urgency_red_flag_alert))
+                        }
+                    }
+                    renderMarkdownLazy(parsedNode, message.id)
+                    if (message.verifiedSources.isNotEmpty()) {
+                        item(key = "${message.id}_sources") {
+                            VerifiedSourcesChips(sources = message.verifiedSources)
+                        }
+                    }
+                } else {
+                    item(
+                        key = message.id,
+                        contentType = if (isUser) "user" else "ai_streaming"
+                    ) {
+                        MessageBubble(message = message)
+                    }
                 }
             }
         }
