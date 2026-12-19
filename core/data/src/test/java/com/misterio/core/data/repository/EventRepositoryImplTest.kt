@@ -79,7 +79,7 @@ class EventRepositoryImplTest {
         coEvery { eventDao.getAllUnsyncedEvents() } returns emptyList()
         coEvery { eventDao.getPendingDeleteEvents() } returns listOf(pendingDelete)
         val errBody = """{"message":"not found"}""".toResponseBody("application/json".toMediaType())
-        coEvery { eventApi.deleteEvent(pendingDelete.id) } returns Response.error(404, errBody)
+        coEvery { eventApi.deleteEvent(childId, pendingDelete.id) } returns Response.error(404, errBody)
 
         val result = repository.syncPending()
 
@@ -110,7 +110,7 @@ class EventRepositoryImplTest {
         val pendingDelete = sampleEvent(isSynced = true, isDeleted = true)
         coEvery { eventDao.getAllUnsyncedEvents() } returns emptyList()
         coEvery { eventDao.getPendingDeleteEvents() } returns listOf(pendingDelete)
-        coEvery { eventApi.deleteEvent(pendingDelete.id) } throws UnknownHostException("offline")
+        coEvery { eventApi.deleteEvent(childId, pendingDelete.id) } throws UnknownHostException("offline")
 
         val result = repository.syncPending()
 
@@ -123,7 +123,7 @@ class EventRepositoryImplTest {
         val pendingDelete = sampleEvent(isSynced = true, isDeleted = true)
         coEvery { eventDao.getAllUnsyncedEvents() } returns emptyList()
         coEvery { eventDao.getPendingDeleteEvents() } returns listOf(pendingDelete)
-        coEvery { eventApi.deleteEvent(pendingDelete.id) } returns Response.success(204, null as Unit?)
+        coEvery { eventApi.deleteEvent(childId, pendingDelete.id) } returns Response.success(204, null as Unit?)
 
         val result = repository.syncPending()
 

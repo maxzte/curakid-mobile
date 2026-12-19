@@ -3,6 +3,7 @@ package com.misterio.core.network.api
 import com.misterio.core.domain.model.EventType
 import com.misterio.core.network.dto.EventRequest
 import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.MockResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,5 +62,19 @@ class EventApiTest : BaseApiTest<EventApi>() {
         assertEquals("/api/v1/children/$childId/events", request.path)
         assertEquals("POST", request.method)
         assertEquals("Vaccine", response.body()?.title)
+    }
+
+    @Test
+    fun `deleteEvent sends correct path`() = runTest {
+        val childId = UUID.randomUUID()
+        val eventId = UUID.randomUUID()
+        mockWebServer.enqueue(MockResponse().setResponseCode(204))
+
+        val response = api.deleteEvent(childId, eventId)
+        val request = mockWebServer.takeRequest()
+
+        assertEquals("/api/v1/children/$childId/events/$eventId", request.path)
+        assertEquals("DELETE", request.method)
+        assertTrue(response.isSuccessful)
     }
 }

@@ -57,6 +57,9 @@ interface EventApi {
     ): Response<EventResponse>
 
     @DELETE("$prefix/{eventId}")
-    suspend fun deleteEvent(@Path("eventId") eventId: UUID): Response<Unit>
+    suspend fun deleteEvent(
+        @Path("childId") childId: UUID,
+        @Path("eventId") eventId: UUID,
+    ): Response<Unit>
 
 }

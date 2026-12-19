@@ -79,7 +79,7 @@ class EventRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteEvent(eventId: UUID): Result<Unit> {
-        val event = eventDao.getEventById(eventId).map { it?.toDomain() }.first()
+        val event = eventDao.getEventById(eventId).first()
 
         if (event == null) {
             return Result.success(Unit)
@@ -98,7 +98,7 @@ class EventRepositoryImpl @Inject constructor(
         }
 
         // 2. Try to delete on backend
-        return safeApiCall { eventApi.deleteEvent(eventId) }
+        return safeApiCall { eventApi.deleteEvent(event.childId, eventId) }
             .onSuccess {
                 eventDao.hardDeleteEvent(eventId)
             }
@@ -169,7 +169,7 @@ class EventRepositoryImpl @Inject constructor(
 
         // Sync Deletions
         for (event in pendingDeletes) {
-            val result = safeApiCall { eventApi.deleteEvent(event.id) }
+            val result = safeApiCall { eventApi.deleteEvent(event.childId, event.id) }
             result.onSuccess {
                 eventDao.hardDeleteEvent(event.id)
             }.onFailure { error ->
