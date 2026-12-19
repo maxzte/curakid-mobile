@@ -171,7 +171,7 @@ tasks.register<JacocoCoverageVerification>("jacocoRootVerification") {
             limit {
                 counter = "INSTRUCTION"
                 value = "COVEREDRATIO"
-                minimum = "0.58".toBigDecimal()
+                minimum = "0.65".toBigDecimal()
             }
         }
     }
