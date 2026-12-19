@@ -105,8 +105,7 @@ class EventRepositoryImpl @Inject constructor(
             .recover { error ->
                 AppLogger.e(TAG, "Error deleting event $eventId on server", error)
                 // We still return success because it's marked for background deletion
-                Unit
-            }.map { Unit }
+            }
     }
 
     override suspend fun syncEvents(childId: UUID): Result<Unit> {

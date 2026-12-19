@@ -310,6 +310,48 @@ class OfflineSyncIntegrationTest {
         )
     }
 
+    @Test
+    fun `child server pull does not overwrite unsynced local edit with same id`() = runTest {
+        val localId = UUID.randomUUID()
+        val birthDate = LocalDate.of(2024, 5, 10)
+        childDao.insertChild(
+            ChildEntity(
+                id = localId,
+                name = "Offline Edit",
+                birthDate = birthDate,
+                gender = Gender.FEMALE.name,
+                isPremature = false,
+                gestationalWeeks = null,
+                allergies = emptyList(),
+                chronicDiseases = emptyList(),
+                pastDiseases = emptyList(),
+                specialFeatures = emptyList(),
+                isSynced = false,
+            )
+        )
+
+        val staleServerJson = childJson(
+            id = localId,
+            name = "Stale Server Name",
+            birthDate = birthDate.toString(),
+            gender = "FEMALE",
+        )
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody("[$staleServerJson]")
+        )
+
+        val pullResult = childRepository.syncChildren(force = true)
+        assertTrue(pullResult.isSuccess)
+
+        val stored = childDao.getChildById(localId)
+        assertNotNull(stored)
+        assertEquals("Offline Edit", stored?.name)
+        assertEquals(false, stored?.isSynced)
+    }
+
     private fun childJson(
         id: UUID,
         name: String,
