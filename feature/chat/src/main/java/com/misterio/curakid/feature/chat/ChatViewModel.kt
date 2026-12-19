@@ -180,93 +180,35 @@ class ChatViewModel @Inject constructor(
                             is com.misterio.core.domain.model.ChatStreamEvent.Metadata -> {
                                 currentUrgency = event.urgencyLevel
                                 currentSources = event.verifiedSources
-                                _streamingStatusText.value = event.statusMessage
-                                if (event.suggestedPrompts.isNotEmpty()) {
-                                    _suggestedPrompts.value = event.suggestedPrompts
-                                }
-                                if (event.urgencyLevel == "URGENT_RED_FLAG") {
-                                    _activeRedFlag.value = true
-                                }
+                                applyStreamMetadata(event)
                             }
                             is com.misterio.core.domain.model.ChatStreamEvent.Chunk -> {
-                                val chunk = event.text
-                                if (firstChunk) {
-                                    firstChunk = false
-                                    _streamingStatusText.value = null
-                                    _messages.update {
-                                        it + ChatMessage(
-                                            id = messageId,
-                                            childId = childId,
-                                            aiText = chunk,
-                                            userText = "",
-                                            isStreaming = true,
-                                            createdAt = now,
-                                            urgencyLevel = currentUrgency,
-                                            verifiedSources = currentSources
-                                        ).toUiModel()
-                                    }
-                                    _isLoading.value = false
-                                    fullText = chunk
-                                } else {
-                                    fullText += chunk
-                                    _messages.update { list ->
-                                        if (list.isNotEmpty() && list.last().id == messageId) {
-                                            val last = list.last()
-                                            list.dropLast(1) + last.copy(
-                                                aiText = fullText,
-                                                urgencyLevel = currentUrgency,
-                                                verifiedSources = currentSources
-                                            )
-                                        } else {
-                                            list.map { msg ->
-                                                if (msg.id == messageId) msg.copy(
-                                                    aiText = fullText,
-                                                    urgencyLevel = currentUrgency,
-                                                    verifiedSources = currentSources
-                                                ) else msg
-                                            }
-                                        }
-                                    }
-                                }
+                                fullText = if (firstChunk) event.text else fullText + event.text
+                                applyStreamChunk(
+                                    isFirstChunk = firstChunk,
+                                    messageId = messageId,
+                                    childId = childId,
+                                    createdAt = now,
+                                    fullText = fullText,
+                                    urgencyLevel = currentUrgency,
+                                    verifiedSources = currentSources
+                                )
+                                firstChunk = false
                             }
                         }
                     }
             }.onSuccess {
                 _streamingStatusText.value = null
                 _activeRedFlag.value = false
-                // ПАРСИНГ ТІЛЬКИ ПРИ УСПІШНОМУ СТРІМІНГУ З НЕПОРОЖНІМ ТЕКСТОМ
                 if (fullText.isNotBlank()) {
-                    val finalAstNode = withContext(defaultDispatcher) {
-                        markdownParser.parse(fullText)
-                    }
-
-                    _messages.update { list ->
-                        list.map { msg ->
-                            if (msg.id == messageId) {
-                                msg.copy(
-                                    isStreaming = false,
-                                    parsedAstNode = StableAstNode(finalAstNode),
-                                    urgencyLevel = currentUrgency,
-                                    verifiedSources = currentSources
-                                )
-                            } else {
-                                msg
-                            }
-                        }
-                    }
-
-                    // Save turn to Room cache
-                    chatRepository.saveMessage(
-                        ChatMessage(
-                            id = messageId,
-                            childId = childId,
-                            userText = text,
-                            aiText = fullText,
-                            createdAt = now,
-                            isStreaming = false,
-                            urgencyLevel = currentUrgency,
-                            verifiedSources = currentSources
-                        )
+                    finalizeStreamingMessage(
+                        messageId = messageId,
+                        childId = childId,
+                        userText = text,
+                        fullText = fullText,
+                        createdAt = now,
+                        urgencyLevel = currentUrgency,
+                        verifiedSources = currentSources
                     )
                 }
             }.onFailure { e ->
@@ -295,6 +237,108 @@ class ChatViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun applyStreamMetadata(event: com.misterio.core.domain.model.ChatStreamEvent.Metadata) {
+        _streamingStatusText.value = event.statusMessage
+        if (event.suggestedPrompts.isNotEmpty()) {
+            _suggestedPrompts.value = event.suggestedPrompts
+        }
+        if (event.urgencyLevel == "URGENT_RED_FLAG") {
+            _activeRedFlag.value = true
+        }
+    }
+
+    private fun applyStreamChunk(
+        isFirstChunk: Boolean,
+        messageId: UUID,
+        childId: UUID,
+        createdAt: String,
+        fullText: String,
+        urgencyLevel: String,
+        verifiedSources: List<String>
+    ) {
+        if (isFirstChunk) {
+            _streamingStatusText.value = null
+            _messages.update {
+                it + ChatMessage(
+                    id = messageId,
+                    childId = childId,
+                    aiText = fullText,
+                    userText = "",
+                    isStreaming = true,
+                    createdAt = createdAt,
+                    urgencyLevel = urgencyLevel,
+                    verifiedSources = verifiedSources
+                ).toUiModel()
+            }
+            _isLoading.value = false
+        } else {
+            _messages.update { list ->
+                if (list.isNotEmpty() && list.last().id == messageId) {
+                    val last = list.last()
+                    list.dropLast(1) + last.copy(
+                        aiText = fullText,
+                        urgencyLevel = urgencyLevel,
+                        verifiedSources = verifiedSources
+                    )
+                } else {
+                    list.map { msg ->
+                        if (msg.id == messageId) {
+                            msg.copy(
+                                aiText = fullText,
+                                urgencyLevel = urgencyLevel,
+                                verifiedSources = verifiedSources
+                            )
+                        } else {
+                            msg
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun finalizeStreamingMessage(
+        messageId: UUID,
+        childId: UUID,
+        userText: String,
+        fullText: String,
+        createdAt: String,
+        urgencyLevel: String,
+        verifiedSources: List<String>
+    ) {
+        val finalAstNode = withContext(defaultDispatcher) {
+            markdownParser.parse(fullText)
+        }
+
+        _messages.update { list ->
+            list.map { msg ->
+                if (msg.id == messageId) {
+                    msg.copy(
+                        isStreaming = false,
+                        parsedAstNode = StableAstNode(finalAstNode),
+                        urgencyLevel = urgencyLevel,
+                        verifiedSources = verifiedSources
+                    )
+                } else {
+                    msg
+                }
+            }
+        }
+
+        chatRepository.saveMessage(
+            ChatMessage(
+                id = messageId,
+                childId = childId,
+                userText = userText,
+                aiText = fullText,
+                createdAt = createdAt,
+                isStreaming = false,
+                urgencyLevel = urgencyLevel,
+                verifiedSources = verifiedSources
+            )
+        )
     }
 
     companion object {

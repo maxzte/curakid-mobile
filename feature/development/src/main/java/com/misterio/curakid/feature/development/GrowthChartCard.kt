@@ -117,20 +117,12 @@ fun GrowthChartCard(
         padding = Insets(all = 4.dp)
     )
 
-    val yAxisLabel = stringResource(
-        when (selectedChartType) {
-            GrowthChartType.WeightForAge -> R.string.chart_axis_weight
-            GrowthChartType.HeightForAge -> R.string.chart_axis_height
-            GrowthChartType.WeightForHeight -> R.string.chart_axis_weight
-            GrowthChartType.BMI -> R.string.chart_axis_bmi
-            GrowthChartType.HeadCircumference -> R.string.chart_axis_head
-        }
-    )
-
+    val yAxisLabel = stringResource(yAxisLabelRes(selectedChartType))
     val xAxisLabel = stringResource(
-        when (selectedChartType) {
-            GrowthChartType.WeightForHeight -> R.string.chart_axis_height
-            else -> R.string.chart_axis_age
+        if (selectedChartType == GrowthChartType.WeightForHeight) {
+            R.string.chart_axis_height
+        } else {
+            R.string.chart_axis_age
         }
     )
 
@@ -167,82 +159,118 @@ fun GrowthChartCard(
                         CircularProgressIndicator()
                     }
                 } else {
-                    key(selectedChartType) {
-                        CartesianChartHost(
-                            modifier = Modifier.fillMaxSize(),
-                            zoomState = rememberVicoZoomState(
-                                zoomEnabled = true,
-                                minZoom = Zoom.fixed(2f)
-                            ),
-                            chart = key(chartRangeY, hasNormsDrawn) {
-                                rememberCartesianChart(
-                                    rememberLineCartesianLayer(
-                                        lineProvider = { seriesIndex, _, _ ->
-                                            val childSeriesIndex = if (hasNormsDrawn) 5 else 0
-                                            when {
-                                                !hasNormsDrawn -> styles.childSeries
-                                                seriesIndex == childSeriesIndex -> styles.childSeries
-                                                seriesIndex == 0 -> styles.p3
-                                                seriesIndex == 1 -> styles.p15
-                                                seriesIndex == 2 -> styles.p50
-                                                seriesIndex == 3 -> styles.p85
-                                                seriesIndex == 4 -> styles.p97
-                                                else -> styles.normLine
-                                            }
-                                        },
-                                        rangeProvider = CartesianLayerRangeProvider.fixed(
-                                            minY = chartRangeY.first,
-                                            maxY = chartRangeY.second
-                                        )
-                                    ),
-                                    getXStep = { _, _, _ -> 1.0 },
-                                    markerController = CartesianMarkerController.rememberToggleOnTap(),
-                                    markerVisibilityListener = markerVisibilityListener,
-                                    startAxis = VerticalAxis.rememberStart(
-                                        guideline = rememberLineComponent(
-                                            fill = Fill(Color.LightGray.copy(alpha = 0.2f)),
-                                            thickness = 1.dp,
-                                            shape = DashedShape(
-                                                dashLength = 4.dp,
-                                                gapLength = 2.dp
-                                            )
-                                        ),
-                                        titleComponent = axisTitleComponent,
-                                        title = { yAxisLabel },
-                                        itemPlacer = VerticalAxis.ItemPlacer.count(count = { 6 })
-                                    ),
-                                    bottomAxis = HorizontalAxis.rememberBottom(
-                                        guideline = null,
-                                        titleComponent = axisTitleComponent,
-                                        title = { xAxisLabel },
-                                        itemPlacer = HorizontalAxis.ItemPlacer.aligned(
-                                            spacing = {
-                                                if (selectedChartType == GrowthChartType.WeightForHeight) 5 else 4
-                                            },
-                                            addExtremeLabelPadding = true
-                                        ),
-                                        valueFormatter = { _, value, _ ->
-                                            if (selectedChartType == GrowthChartType.WeightForHeight) {
-                                                value.roundToInt().toString()
-                                            } else {
-                                                if (value % 1.0 == 0.0) {
-                                                    value.toInt().toString()
-                                                } else {
-                                                    String.format(Locale.US, "%.1f", value)
-                                                }
-                                            }
-                                        }
-                                    ),
-                                    marker = marker,
-                                    legend = legend,
-                                )
-                            },
-                            modelProducer = modelProducer,
-                        )
-                    }
+                    GrowthCartesianChart(
+                        selectedChartType = selectedChartType,
+                        chartRangeY = chartRangeY,
+                        hasNormsDrawn = hasNormsDrawn,
+                        styles = styles,
+                        axisTitleComponent = axisTitleComponent,
+                        yAxisLabel = yAxisLabel,
+                        xAxisLabel = xAxisLabel,
+                        marker = marker,
+                        legend = legend,
+                        modelProducer = modelProducer,
+                        markerVisibilityListener = markerVisibilityListener
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun GrowthCartesianChart(
+    selectedChartType: GrowthChartType,
+    chartRangeY: Pair<Double, Double>,
+    hasNormsDrawn: Boolean,
+    styles: GrowthChartStyles,
+    axisTitleComponent: com.patrykandpatrick.vico.compose.common.component.TextComponent,
+    yAxisLabel: String,
+    xAxisLabel: String,
+    marker: com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker,
+    legend: com.patrykandpatrick.vico.compose.common.Legend<com.patrykandpatrick.vico.compose.cartesian.CartesianMeasuringContext, com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext>,
+    modelProducer: CartesianChartModelProducer,
+    markerVisibilityListener: CartesianMarkerVisibilityListener
+) {
+    key(selectedChartType) {
+        CartesianChartHost(
+            modifier = Modifier.fillMaxSize(),
+            zoomState = rememberVicoZoomState(
+                zoomEnabled = true,
+                minZoom = Zoom.fixed(2f)
+            ),
+            chart = key(chartRangeY, hasNormsDrawn) {
+                rememberCartesianChart(
+                    rememberLineCartesianLayer(
+                        lineProvider = { seriesIndex, _, _ ->
+                            resolveChartLineStyle(seriesIndex, hasNormsDrawn, styles)
+                        },
+                        rangeProvider = CartesianLayerRangeProvider.fixed(
+                            minY = chartRangeY.first,
+                            maxY = chartRangeY.second
+                        )
+                    ),
+                    getXStep = { _, _, _ -> 1.0 },
+                    markerController = CartesianMarkerController.rememberToggleOnTap(),
+                    markerVisibilityListener = markerVisibilityListener,
+                    startAxis = VerticalAxis.rememberStart(
+                        guideline = rememberLineComponent(
+                            fill = Fill(Color.LightGray.copy(alpha = 0.2f)),
+                            thickness = 1.dp,
+                            shape = DashedShape(dashLength = 4.dp, gapLength = 2.dp)
+                        ),
+                        titleComponent = axisTitleComponent,
+                        title = { yAxisLabel },
+                        itemPlacer = VerticalAxis.ItemPlacer.count(count = { 6 })
+                    ),
+                    bottomAxis = HorizontalAxis.rememberBottom(
+                        guideline = null,
+                        titleComponent = axisTitleComponent,
+                        title = { xAxisLabel },
+                        itemPlacer = HorizontalAxis.ItemPlacer.aligned(
+                            spacing = { if (selectedChartType == GrowthChartType.WeightForHeight) 5 else 4 },
+                            addExtremeLabelPadding = true
+                        ),
+                        valueFormatter = { _, value, _ -> formatChartXAxisValue(selectedChartType, value) }
+                    ),
+                    marker = marker,
+                    legend = legend,
+                )
+            },
+            modelProducer = modelProducer,
+        )
+    }
+}
+
+private fun yAxisLabelRes(chartType: GrowthChartType): Int = when (chartType) {
+    GrowthChartType.WeightForAge, GrowthChartType.WeightForHeight -> R.string.chart_axis_weight
+    GrowthChartType.HeightForAge -> R.string.chart_axis_height
+    GrowthChartType.BMI -> R.string.chart_axis_bmi
+    GrowthChartType.HeadCircumference -> R.string.chart_axis_head
+}
+
+private fun resolveChartLineStyle(
+    seriesIndex: Int,
+    hasNormsDrawn: Boolean,
+    styles: GrowthChartStyles
+) = when {
+    !hasNormsDrawn || seriesIndex == 5 -> styles.childSeries
+    seriesIndex == 0 -> styles.p3
+    seriesIndex == 1 -> styles.p15
+    seriesIndex == 2 -> styles.p50
+    seriesIndex == 3 -> styles.p85
+    seriesIndex == 4 -> styles.p97
+    else -> styles.normLine
+}
+
+private fun formatChartXAxisValue(chartType: GrowthChartType, value: Double): String {
+    if (chartType == GrowthChartType.WeightForHeight) {
+        return value.roundToInt().toString()
+    }
+    return if (value % 1.0 == 0.0) {
+        value.toInt().toString()
+    } else {
+        String.format(Locale.US, "%.1f", value)
     }
 }
 

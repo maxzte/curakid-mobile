@@ -38,36 +38,51 @@ suspend inline fun <reified T> safeApiCall(call: suspend () -> Response<T>): Res
 
 @PublishedApi
 internal fun <T> mapToDomainError(response: Response<T>): DomainError {
+    val code = response.code()
+    val extractedMessage = extractErrorMessage(response)
+    val message = extractedMessage ?: defaultHttpErrorMessage(code)
+    val cause = Exception(extractedMessage ?: "HTTP $code")
+
+    return when (code) {
+        400 -> DomainError.BadRequestError(message, cause = cause)
+        401 -> DomainError.AuthenticationError(message, cause = cause)
+        403 -> DomainError.ForbiddenError(message, cause = cause)
+        404 -> DomainError.NotFoundError(message, cause = cause)
+        409 -> DomainError.ConflictError(message, cause = cause)
+        429 -> DomainError.RateLimitError(message, cause = cause)
+        in 500..599 -> DomainError.ServerError(message, cause = cause)
+        else -> DomainError.UnknownError(message, cause = cause)
+    }
+}
+
+private fun defaultHttpErrorMessage(code: Int): String = when (code) {
+    400 -> "Bad request"
+    401 -> "Session expired"
+    403 -> "Access denied"
+    404 -> "Resource not found"
+    409 -> "Data conflict or resource already exists"
+    429 -> "Too many requests. Please wait a moment"
+    in 500..599 -> "Server error. Please try again later"
+    else -> "HTTP $code"
+}
+
+private fun <T> extractErrorMessage(response: Response<T>): String? {
     val errorBodyStr = try {
         response.errorBody()?.string()
     } catch (_: IOException) {
         null
     } catch (_: IllegalStateException) {
         null
-    }
-    val extractedMessage = errorBodyStr?.let { body ->
-        try {
-            val json = org.json.JSONObject(body)
-            if (json.has("message")) json.getString("message")
-            else if (json.has("error")) json.getString("error")
-            else if (json.has("detail")) json.getString("detail")
-            else null
-        } catch (_: JSONException) {
-            body.takeIf { it.isNotBlank() && it.length < 200 }
-        }
-    }
+    } ?: return null
 
-    val defaultMessage = extractedMessage ?: "HTTP ${response.code()}"
-    val cause = Exception(defaultMessage)
+    return parseErrorBodyMessage(errorBodyStr)
+}
 
-    return when (response.code()) {
-        400 -> DomainError.BadRequestError(extractedMessage ?: "Bad request", cause = cause)
-        401 -> DomainError.AuthenticationError(extractedMessage ?: "Session expired", cause = cause)
-        403 -> DomainError.ForbiddenError(extractedMessage ?: "Access denied", cause = cause)
-        404 -> DomainError.NotFoundError(extractedMessage ?: "Resource not found", cause = cause)
-        409 -> DomainError.ConflictError(extractedMessage ?: "Data conflict or resource already exists", cause = cause)
-        429 -> DomainError.RateLimitError(extractedMessage ?: "Too many requests. Please wait a moment", cause = cause)
-        in 500..599 -> DomainError.ServerError(extractedMessage ?: "Server error. Please try again later", cause = cause)
-        else -> DomainError.UnknownError(extractedMessage ?: "HTTP ${response.code()}", cause = cause)
+private fun parseErrorBodyMessage(body: String): String? {
+    return try {
+        val json = org.json.JSONObject(body)
+        listOf("message", "error", "detail").firstOrNull { json.has(it) }?.let { json.getString(it) }
+    } catch (_: JSONException) {
+        body.takeIf { it.isNotBlank() && it.length < 200 }
     }
 }

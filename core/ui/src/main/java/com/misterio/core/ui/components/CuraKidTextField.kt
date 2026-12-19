@@ -75,76 +75,17 @@ fun CuraKidTextField(
     }
 
     if (isPassword) {
-        val textFieldState = rememberTextFieldState(initialText = value)
-        val currentValue by rememberUpdatedState(value)
-        val currentOnValueChange by rememberUpdatedState(onValueChange)
-        val currentKeyboardActions by rememberUpdatedState(keyboardActions)
-        val currentImeAction by rememberUpdatedState(keyboardOptions.imeAction)
-
-        LaunchedEffect(value) {
-            if (textFieldState.text.toString() != value) {
-                textFieldState.setTextAndPlaceCursorAtEnd(value)
-            }
-        }
-        LaunchedEffect(textFieldState) {
-            snapshotFlow { textFieldState.text.toString() }.collect { newText ->
-                if (newText != currentValue) {
-                    currentOnValueChange(newText)
-                }
-            }
-        }
-
-        val keyboardActionHandler = KeyboardActionHandler { performDefaultAction ->
-            val scope = object : KeyboardActionScope {
-                override fun defaultKeyboardAction(imeAction: ImeAction) {
-                    performDefaultAction()
-                }
-            }
-            val callback = when (currentImeAction) {
-                ImeAction.Done -> currentKeyboardActions.onDone
-                ImeAction.Go -> currentKeyboardActions.onGo
-                ImeAction.Next -> currentKeyboardActions.onNext
-                ImeAction.Previous -> currentKeyboardActions.onPrevious
-                ImeAction.Search -> currentKeyboardActions.onSearch
-                ImeAction.Send -> currentKeyboardActions.onSend
-                else -> null
-            }
-            if (callback != null) {
-                scope.callback()
-            } else {
-                performDefaultAction()
-            }
-        }
-
-        OutlinedSecureTextField(
-            state = textFieldState,
-            label = { Text(label) },
-            modifier = modifier.fillMaxWidth(),
+        CuraKidSecureTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = label,
+            modifier = modifier,
             keyboardOptions = keyboardOptions,
-            onKeyboardAction = keyboardActionHandler,
-            textObfuscationMode = if (passwordVisible) {
-                TextObfuscationMode.Visible
-            } else {
-                TextObfuscationMode.System
-            },
-            isError = error != null,
-            supportingText = error?.let { { Text(it) } },
-            leadingIcon = leadingIconContent,
-            trailingIcon = {
-                IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                    Icon(
-                        imageVector = if (passwordVisible) Icons.Default.Visibility
-                        else Icons.Default.VisibilityOff,
-                        contentDescription = stringResource(
-                            if (passwordVisible) R.string.cd_hide_password
-                            else R.string.cd_show_password
-                        ),
-                        modifier = Modifier.size(20.dp),
-                        tint = CurakidTheme.colors.onSurfaceVariant
-                    )
-                }
-            },
-            shape = CurakidTheme.Radius.md,
+            keyboardActions = keyboardActions,
+            error = error,
+            passwordVisible = passwordVisible,
+            onTogglePasswordVisibility = { passwordVisible = !passwordVisible },
+            leadingIconContent = leadingIconContent,
             colors = colors
         )
     } else {
@@ -164,3 +105,92 @@ fun CuraKidTextField(
         )
     }
 }
+
+@Composable
+private fun CuraKidSecureTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier,
+    keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
+    error: String?,
+    passwordVisible: Boolean,
+    onTogglePasswordVisibility: () -> Unit,
+    leadingIconContent: (@Composable () -> Unit)?,
+    colors: androidx.compose.material3.TextFieldColors
+) {
+    val textFieldState = rememberTextFieldState(initialText = value)
+    val currentValue by rememberUpdatedState(value)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val currentKeyboardActions by rememberUpdatedState(keyboardActions)
+    val currentImeAction by rememberUpdatedState(keyboardOptions.imeAction)
+
+    LaunchedEffect(value) {
+        if (textFieldState.text.toString() != value) {
+            textFieldState.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { newText ->
+            if (newText != currentValue) {
+                currentOnValueChange(newText)
+            }
+        }
+    }
+
+    val keyboardActionHandler = KeyboardActionHandler { performDefaultAction ->
+        val scope = object : KeyboardActionScope {
+            override fun defaultKeyboardAction(imeAction: ImeAction) {
+                performDefaultAction()
+            }
+        }
+        val callback = currentKeyboardActions.callbackFor(currentImeAction)
+        if (callback != null) {
+            scope.callback()
+        } else {
+            performDefaultAction()
+        }
+    }
+
+    OutlinedSecureTextField(
+        state = textFieldState,
+        label = { Text(label) },
+        modifier = modifier.fillMaxWidth(),
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = keyboardActionHandler,
+        textObfuscationMode = if (passwordVisible) {
+            TextObfuscationMode.Visible
+        } else {
+            TextObfuscationMode.System
+        },
+        isError = error != null,
+        supportingText = error?.let { { Text(it) } },
+        leadingIcon = leadingIconContent,
+        trailingIcon = {
+            IconButton(onClick = onTogglePasswordVisibility) {
+                Icon(
+                    imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                    contentDescription = stringResource(
+                        if (passwordVisible) R.string.cd_hide_password else R.string.cd_show_password
+                    ),
+                    modifier = Modifier.size(20.dp),
+                    tint = CurakidTheme.colors.onSurfaceVariant
+                )
+            }
+        },
+        shape = CurakidTheme.Radius.md,
+        colors = colors
+    )
+}
+
+private fun KeyboardActions.callbackFor(imeAction: ImeAction): (KeyboardActionScope.() -> Unit)? =
+    when (imeAction) {
+        ImeAction.Done -> onDone
+        ImeAction.Go -> onGo
+        ImeAction.Next -> onNext
+        ImeAction.Previous -> onPrevious
+        ImeAction.Search -> onSearch
+        ImeAction.Send -> onSend
+        else -> null
+    }

@@ -37,11 +37,11 @@ standard-library:
   UseOrEmpty:
     active: true
   UseRequire:
-    active: false
+    active: true
 
 performance:
   SpreadOperator:
-    active: false
+    active: true
 
 naming:
   NoNameShadowing:
@@ -63,9 +63,9 @@ complexity:
   TooManyFunctions:
     active: false
   CyclomaticComplexMethod:
-    active: false
+    active: true
   ComplexCondition:
-    active: false
+    active: true
 
 exceptions:
   TooGenericExceptionCaught:

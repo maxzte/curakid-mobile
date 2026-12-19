@@ -65,16 +65,7 @@ fun EarlyTransitionDialog(
     onDismiss: () -> Unit
 ) {
     val canTransitionEarly = readiness?.canTransitionEarly ?: false
-    val hasAgeRestriction = readiness?.reasons?.any { it.contains("занадто мала") } ?: false
-    val hasUnclosedPreceding = readiness?.reasons?.any { it.contains("ще не завершено") } ?: false
-
-    val title = stringResource(
-        when {
-            canTransitionEarly -> R.string.transition_early_title
-            hasAgeRestriction || hasUnclosedPreceding -> R.string.transition_unavailable_title
-            else -> R.string.transition_insufficient_title
-        }
-    )
+    val title = stringResource(resolveEarlyTransitionTitleRes(readiness, canTransitionEarly))
 
     CuraKidAlertDialog(
         onDismissRequest = onDismiss,
@@ -87,19 +78,9 @@ fun EarlyTransitionDialog(
         confirmButtonColor = CurakidTheme.colors.primary
     ) {
         if (readiness != null) {
-            val unclosedReason = readiness.reasons.firstOrNull { it.contains("ще не завершено") }
-            val ageReason = readiness.reasons.firstOrNull { it.contains("занадто мала") }
-
-            val message = when {
-                unclosedReason != null -> unclosedReason
-                ageReason != null -> stringResource(R.string.transition_age_suffix, ageReason)
-                canTransitionEarly -> stringResource(R.string.transition_early_stage_desc)
-                else -> stringResource(R.string.transition_insufficient_desc)
-            }
-
             TransitionReadinessContent(
                 readiness = readiness,
-                message = message
+                message = resolveEarlyTransitionMessage(readiness, canTransitionEarly)
             )
         } else {
             Text(
@@ -107,6 +88,34 @@ fun EarlyTransitionDialog(
                 style = MaterialTheme.typography.bodyMedium
             )
         }
+    }
+}
+
+private fun resolveEarlyTransitionTitleRes(
+    readiness: PeriodReadiness?,
+    canTransitionEarly: Boolean
+): Int {
+    val reasons = readiness?.reasons.orEmpty()
+    val hasRestriction = reasons.any { it.contains("занадто мала") || it.contains("ще не завершено") }
+    return when {
+        canTransitionEarly -> R.string.transition_early_title
+        hasRestriction -> R.string.transition_unavailable_title
+        else -> R.string.transition_insufficient_title
+    }
+}
+
+@Composable
+private fun resolveEarlyTransitionMessage(
+    readiness: PeriodReadiness,
+    canTransitionEarly: Boolean
+): String {
+    val unclosedReason = readiness.reasons.firstOrNull { it.contains("ще не завершено") }
+    val ageReason = readiness.reasons.firstOrNull { it.contains("занадто мала") }
+    return when {
+        unclosedReason != null -> unclosedReason
+        ageReason != null -> stringResource(R.string.transition_age_suffix, ageReason)
+        canTransitionEarly -> stringResource(R.string.transition_early_stage_desc)
+        else -> stringResource(R.string.transition_insufficient_desc)
     }
 }
 

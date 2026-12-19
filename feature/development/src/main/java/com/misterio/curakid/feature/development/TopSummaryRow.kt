@@ -50,30 +50,9 @@ internal fun TopSummaryRow(
         isWeightForHeight = selectedChartType == GrowthChartType.WeightForHeight
     )
 
-    val zScoreStatusText = stringResource(
-        when (summary.zScoreStatus) {
-            ZScoreStatus.NORMAL -> R.string.zscore_normal
-            ZScoreStatus.ABOVE_NORMAL -> R.string.zscore_above_normal
-            ZScoreStatus.MODERATE_DEFICIT -> R.string.zscore_moderate_deficit
-            ZScoreStatus.SIGNIFICANT_DEVIATION -> R.string.zscore_significant_deviation
-            ZScoreStatus.UNKNOWN -> R.string.zscore_unknown
-        }
-    )
-
-    val zScoreColor = when (summary.zScoreStatus) {
-        ZScoreStatus.NORMAL -> CurakidTheme.colors.tertiary
-        ZScoreStatus.ABOVE_NORMAL, ZScoreStatus.MODERATE_DEFICIT -> com.misterio.core.ui.theme.CuraKidColors.Amber30
-        ZScoreStatus.SIGNIFICANT_DEVIATION -> CurakidTheme.colors.error
-        ZScoreStatus.UNKNOWN -> Color.Gray
-    }
-
-    val (trendText, trendIcon, trendIconColor) = when (summary.trend) {
-        GrowthTrend.STABLE -> Triple(stringResource(R.string.trend_stable), Icons.AutoMirrored.Filled.TrendingFlat, Color.Gray)
-        GrowthTrend.INCREASING -> Triple(stringResource(R.string.trend_increasing), Icons.AutoMirrored.Filled.TrendingUp, CurakidTheme.colors.tertiary)
-        GrowthTrend.DECREASING -> Triple(stringResource(R.string.trend_decreasing), Icons.AutoMirrored.Filled.TrendingDown, CurakidTheme.colors.error)
-        GrowthTrend.UNKNOWN -> Triple("—", null, Color.Gray)
-    }
-
+    val zScoreStatusText = stringResource(zScoreStatusRes(summary.zScoreStatus))
+    val zScoreColor = zScoreStatusColor(summary.zScoreStatus)
+    val (trendText, trendIcon, trendIconColor) = resolveTrendDisplay(summary.trend)
     val percentileValue = summary.percentile?.let { stringResource(R.string.percentile_ordinal, it) } ?: "—"
 
     Row(
@@ -103,6 +82,30 @@ internal fun TopSummaryRow(
             icon = trendIcon
         )
     }
+}
+
+private fun zScoreStatusRes(status: ZScoreStatus): Int = when (status) {
+    ZScoreStatus.NORMAL -> R.string.zscore_normal
+    ZScoreStatus.ABOVE_NORMAL -> R.string.zscore_above_normal
+    ZScoreStatus.MODERATE_DEFICIT -> R.string.zscore_moderate_deficit
+    ZScoreStatus.SIGNIFICANT_DEVIATION -> R.string.zscore_significant_deviation
+    ZScoreStatus.UNKNOWN -> R.string.zscore_unknown
+}
+
+@Composable
+private fun zScoreStatusColor(status: ZScoreStatus): Color = when (status) {
+    ZScoreStatus.NORMAL -> CurakidTheme.colors.tertiary
+    ZScoreStatus.ABOVE_NORMAL, ZScoreStatus.MODERATE_DEFICIT -> com.misterio.core.ui.theme.CuraKidColors.Amber30
+    ZScoreStatus.SIGNIFICANT_DEVIATION -> CurakidTheme.colors.error
+    ZScoreStatus.UNKNOWN -> Color.Gray
+}
+
+@Composable
+private fun resolveTrendDisplay(trend: GrowthTrend): Triple<String, ImageVector?, Color> = when (trend) {
+    GrowthTrend.STABLE -> Triple(stringResource(R.string.trend_stable), Icons.AutoMirrored.Filled.TrendingFlat, Color.Gray)
+    GrowthTrend.INCREASING -> Triple(stringResource(R.string.trend_increasing), Icons.AutoMirrored.Filled.TrendingUp, CurakidTheme.colors.tertiary)
+    GrowthTrend.DECREASING -> Triple(stringResource(R.string.trend_decreasing), Icons.AutoMirrored.Filled.TrendingDown, CurakidTheme.colors.error)
+    GrowthTrend.UNKNOWN -> Triple("—", null, Color.Gray)
 }
 
 private fun getZScore(m: Measurement, type: GrowthChartType): Double? = when (type) {

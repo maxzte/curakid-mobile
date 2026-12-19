@@ -133,47 +133,15 @@ object GrowthChartCalculator {
         val period = parsePeriod(autoPeriodLabel, lifePeriods)
         val xUnitScale = getXScale(isWfh, period)
 
-        val filteredChildPoints = chartData.mapNotNull { m ->
-            val y = when (chartType) {
-                GrowthChartType.WeightForAge -> m.weight
-                GrowthChartType.HeightForAge -> m.height
-                GrowthChartType.WeightForHeight -> m.weight
-                GrowthChartType.BMI -> {
-                    val weight = m.weight
-                    val height = m.height?.takeIf { it > 0.0 }
-                    if (weight != null && height != null) {
-                        val hM = height / 100.0
-                        weight / (hM * hM)
-                    } else {
-                        null
-                    }
-                }
-                GrowthChartType.HeadCircumference -> m.headCirc
-            } ?: return@mapNotNull null
-
-            val x = if (isWfh) {
-                m.height?.takeIf { it > 0.0 } ?: return@mapNotNull null
-            } else {
-                val days = ChronoUnit.DAYS.between(child.effectiveBirthDate, m.date.toLocalDate()).toDouble()
-                (days - (period.start * 30.44)) / xUnitScale
-            }
+        val filteredChildPoints = chartData.mapNotNull { measurement ->
+            val y = extractMeasurementY(measurement, chartType) ?: return@mapNotNull null
+            val x = computeMeasurementX(child, measurement, isWfh, period, xUnitScale) ?: return@mapNotNull null
             roundForChart(x) to y
         }
-
-        val filteredNorms = if (norms.isNotEmpty()) {
-            val minXLimit = if (isWfh) 45.0 else period.start * 30.44
-            val maxXLimit = if (isWfh) 120.0 else period.end * 30.44
-
-            norms.filter { it.x in minXLimit..maxXLimit }
-                .map { norm ->
-                    val scaledX = if (isWfh) norm.x else (norm.x - (period.start * 30.44)) / xUnitScale
-                    norm.copy(x = roundForChart(scaledX))
-                }
-        } else emptyList()
+        val filteredNorms = filterChartNorms(norms, isWfh, period, xUnitScale)
 
         val minChildY = filteredChildPoints.minOfOrNull { it.second } ?: Double.MAX_VALUE
         val maxChildY = filteredChildPoints.maxOfOrNull { it.second } ?: Double.MIN_VALUE
-
         val minNormY = filteredNorms.minOfOrNull { it.p3 } ?: Double.MAX_VALUE
         val maxNormY = filteredNorms.maxOfOrNull { it.p97 } ?: Double.MIN_VALUE
 
@@ -186,5 +154,51 @@ object GrowthChartCalculator {
             minY = minY,
             maxY = maxY
         )
+    }
+
+    private fun extractMeasurementY(m: Measurement, chartType: GrowthChartType): Double? = when (chartType) {
+        GrowthChartType.WeightForAge, GrowthChartType.WeightForHeight -> m.weight
+        GrowthChartType.HeightForAge -> m.height
+        GrowthChartType.HeadCircumference -> m.headCirc
+        GrowthChartType.BMI -> {
+            val weight = m.weight
+            val height = m.height?.takeIf { it > 0.0 }
+            if (weight != null && height != null) {
+                val hM = height / 100.0
+                weight / (hM * hM)
+            } else {
+                null
+            }
+        }
+    }
+
+    private fun computeMeasurementX(
+        child: Child,
+        m: Measurement,
+        isWfh: Boolean,
+        period: PeriodRange,
+        xUnitScale: Double
+    ): Double? {
+        if (isWfh) return m.height?.takeIf { it > 0.0 }
+        val days = ChronoUnit.DAYS.between(child.effectiveBirthDate, m.date.toLocalDate()).toDouble()
+        return (days - (period.start * 30.44)) / xUnitScale
+    }
+
+    private fun filterChartNorms(
+        norms: List<ChartNormPoint>,
+        isWfh: Boolean,
+        period: PeriodRange,
+        xUnitScale: Double
+    ): List<ChartNormPoint> {
+        if (norms.isEmpty()) return emptyList()
+        val minXLimit = if (isWfh) 45.0 else period.start * 30.44
+        val maxXLimit = if (isWfh) 120.0 else period.end * 30.44
+
+        return norms
+            .filter { it.x in minXLimit..maxXLimit }
+            .map { norm ->
+                val scaledX = if (isWfh) norm.x else (norm.x - (period.start * 30.44)) / xUnitScale
+                norm.copy(x = roundForChart(scaledX))
+            }
     }
 }

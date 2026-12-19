@@ -181,204 +181,47 @@ fun MainNavigation(
     )
     val navigator = remember { Navigator(navigationState) }
 
-    LaunchedEffect(pendingEventId, startDestination) {
-        if (startDestination != null && startDestination !is Route.Login && startDestination !is Route.Passcode) {
-            pendingEventId?.let { id ->
-                navigator.navigate(Route.CalendarRoot(eventId = id))
-                viewModel.clearPendingEventId()
-            }
-        }
-    }
+    PendingDeepLinkEffects(
+        startDestination = startDestination,
+        pendingEventId = pendingEventId,
+        pendingReportId = pendingReportId,
+        navigator = navigator,
+        onClearEventId = viewModel::clearPendingEventId,
+        onClearReportId = viewModel::clearPendingReportId
+    )
 
-    LaunchedEffect(pendingReportId, startDestination) {
-        if (startDestination != null && startDestination !is Route.Login && startDestination !is Route.Passcode) {
-            pendingReportId?.let { id ->
-                navigator.navigate(Route.AiReport(reportId = id))
-                viewModel.clearPendingReportId()
-            }
-        }
-    }
-
-    val activeTab by remember {
-        derivedStateOf {
-            when (navigationState.topLevelRoute) {
-                Route.HomeRoot -> BottomTab.HOME
-                is Route.CalendarRoot -> BottomTab.CALENDAR
-                Route.GrowthRoot -> BottomTab.GROWTH
-                Route.ProfileRoot -> BottomTab.PROFILE
-                else -> BottomTab.HOME
-            }
-        }
-    }
-
-    val context = LocalContext.current
-    val currentStack = navigationState.backStacks[navigationState.topLevelRoute].orEmpty()
-    val currentEntry = currentStack.lastOrNull()
-
-    // Secure sensitive screens (medical reports, chat, passcode, or authenticated flows with passcode enabled) against screen recording / recent task snapshots
-    LaunchedEffect(startDestination, currentEntry, isPasscodeEnabled) {
-        val isSensitiveScreen = isSensitiveDestination(startDestination, currentEntry, isPasscodeEnabled)
-        (context as? android.app.Activity)?.window?.let { window ->
-            if (isSensitiveScreen) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            }
-        }
-    }
-    val showBottomBar = currentEntry !is Route.AddChild
-            && currentEntry !is Route.RegisterChild
-            && currentEntry !is Route.Chat
-            && currentEntry !is Route.Passcode
-
-    val entryProvider = entryProvider {
-        homeEntry(
-            onEventClick = { navigator.navigate(Route.EventDetails(eventId = it)) },
-            onVaccinationClick = { navigator.navigate(Route.VaccinationDetail(it)) },
-            onShowAllUpcoming = { navigator.navigate(Route.UpcomingEvents) },
-            onChatClick = { navigator.navigate(Route.Chat) },
-            onAiReportClick = { reportId -> navigator.navigate(Route.AiReport(reportId)) },
-            onBack = { navigator.goBack() }
-        )
-        calendarEntry(
-            onVaccinationClick = { navigator.navigate(Route.VaccinationDetail(it)) },
-            onChatClick = { navigator.navigate(Route.Chat) }
-        )
-        growthEntry(
-            onAddMeasurements = { navigator.navigate(Route.ChildDetails(it)) },
-            onBack = { navigator.goBack() },
-            onChatClick = { navigator.navigate(Route.Chat) }
-        )
-        profileEntry(
-            onAddChild = { navigator.navigate(Route.AddChild) },
-            onSettingsOpen = { navigator.navigate(Route.Settings) },
-            onBack = { navigator.goBack() },
-            onNavigateToPasscode = { mode -> navigator.navigate(Route.Passcode(mode)) }
-        )
-        entry<Route.Passcode> {
-            PasscodeScreen(
-                mode = it.mode,
-                onSuccess = {
-                    if (it.mode == PasscodeMode.SETUP) {
-                        viewModel.onPasscodeSuccess()
-                    }
-                    navigator.goBack()
-                },
-                onBack = { navigator.goBack() }
-            )
-        }
-        commonEntries(
-            onBack = { navigator.goBack() }
-        )
-    }
+    val currentEntry = navigationState.backStacks[navigationState.topLevelRoute].orEmpty().lastOrNull()
+    SecureWindowEffect(
+        startDestination = startDestination,
+        currentEntry = currentEntry,
+        isPasscodeEnabled = isPasscodeEnabled
+    )
 
     CompositionLocalProvider(LocalScaffoldController provides scaffoldController) {
         Box(modifier = Modifier.fillMaxSize()) {
             when (val destination = startDestination) {
-                is Route.Passcode -> {
-                    PasscodeScreen(
-                        mode = destination.mode,
-                        onSuccess = { viewModel.onPasscodeSuccess() },
-                        onForgotPasscode = { viewModel.resetApp() }
-                    )
-                }
+                is Route.Passcode -> PasscodeScreen(
+                    mode = destination.mode,
+                    onSuccess = { viewModel.onPasscodeSuccess() },
+                    onForgotPasscode = { viewModel.resetApp() }
+                )
 
-                is Route.Login -> {
-                    AuthNavHost()
-                }
+                is Route.Login -> AuthNavHost()
 
-                is Route.RegisterChild -> {
-                    AddChildScreen(
-                        showBack = false,
-                        onBack = {},
-                    )
-                }
+                is Route.RegisterChild -> AddChildScreen(
+                    showBack = false,
+                    onBack = {},
+                )
 
-                is Route.HomeRoot -> {
-                    Scaffold(
-                        topBar = {
-                            if (scaffoldController.topBarConfig.show) {
-                                AppTopBar(scaffoldController.topBarConfig)
-                            }
-                        },
-                        snackbarHost = { SnackbarHost(scaffoldController.snackbarHostState) },
-                        floatingActionButton = {
-                            val config = scaffoldController.fabConfig
-                            val icon = config.icon
-                            if (config.show && icon != null) {
-                                FloatingActionButton(onClick = config.onClick) {
-                                    Icon(imageVector = icon, contentDescription = null)
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
-                            WindowInsetsSides.Horizontal
-                        ),
-                        bottomBar = {
-                            AnimatedVisibility(showBottomBar) {
-                                AppBottomBar(
-                                    activeTab = activeTab,
-                                    onTabSelected = { tab ->
-                                        if (activeTab == tab) {
-                                            val stack = navigationState.backStacks[navigationState.topLevelRoute]
-                                            while ((stack?.size ?: 0) > 1) {
-                                                stack?.removeAt(stack.lastIndex)
-                                            }
-                                        } else {
-                                            navigator.navigate(tab.root)
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                    ) { innerPadding ->
-                        Box(
-                            modifier = Modifier
-                                .padding(
-                                    start = innerPadding.calculateStartPadding(
-                                        LocalLayoutDirection.current
-                                    ),
-                                    end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)
-                                )
-                                .fillMaxSize()
-                        ) {
-                            NavDisplay(
-                                entries = navigationState.toDecoratedEntries(entryProvider),
-                                sceneStrategies = listOf(
-                                    remember { BottomSheetSceneStrategy<NavKey>() },
-                                    remember { SinglePaneSceneStrategy<NavKey>() }
-                                ),
-                                onBack = { navigator.goBack() },
-                                transitionSpec = {
-                                    val initialTab = initialState.bottomTabOrNull()
-                                    val targetTab = targetState.bottomTabOrNull()
+                is Route.HomeRoot -> MainHomeScaffold(
+                    scaffoldController = scaffoldController,
+                    navigationState = navigationState,
+                    navigator = navigator,
+                    currentEntry = currentEntry,
+                    onPasscodeSetupSuccess = viewModel::onPasscodeSuccess
+                )
 
-                                    if (initialTab != null && targetTab != null && initialTab != targetTab) {
-                                        val direction =
-                                            if (targetTab.ordinal > initialTab.ordinal) 1 else -1
-                                        (slideInHorizontally { width -> direction * width } + fadeIn()).togetherWith(
-                                            slideOutHorizontally { width -> -direction * width } + fadeOut()
-                                        )
-                                    } else {
-                                        (slideInHorizontally { width -> width } + fadeIn()).togetherWith(
-                                            slideOutHorizontally { width -> -width } + fadeOut()
-                                        )
-                                    }
-                                },
-                                popTransitionSpec = {
-                                    (slideInHorizontally { width -> -width } + fadeIn()).togetherWith(
-                                        slideOutHorizontally { width -> width } + fadeOut()
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
-
-                null -> {
-                    com.misterio.core.ui.components.LoadingScreen()
-                }
+                null -> com.misterio.core.ui.components.LoadingScreen()
 
                 else -> Unit
             }
@@ -391,4 +234,216 @@ fun MainNavigation(
             )
         }
     }
+}
+
+@Composable
+private fun PendingDeepLinkEffects(
+    startDestination: NavKey?,
+    pendingEventId: UUID?,
+    pendingReportId: UUID?,
+    navigator: Navigator,
+    onClearEventId: () -> Unit,
+    onClearReportId: () -> Unit
+) {
+    val canHandleDeepLink = startDestination != null &&
+        startDestination !is Route.Login &&
+        startDestination !is Route.Passcode
+
+    LaunchedEffect(pendingEventId, canHandleDeepLink) {
+        if (canHandleDeepLink && pendingEventId != null) {
+            navigator.navigate(Route.CalendarRoot(eventId = pendingEventId))
+            onClearEventId()
+        }
+    }
+
+    LaunchedEffect(pendingReportId, canHandleDeepLink) {
+        if (canHandleDeepLink && pendingReportId != null) {
+            navigator.navigate(Route.AiReport(reportId = pendingReportId))
+            onClearReportId()
+        }
+    }
+}
+
+@Composable
+private fun SecureWindowEffect(
+    startDestination: NavKey?,
+    currentEntry: NavKey?,
+    isPasscodeEnabled: Boolean
+) {
+    val context = LocalContext.current
+    LaunchedEffect(startDestination, currentEntry, isPasscodeEnabled) {
+        val isSensitiveScreen = isSensitiveDestination(startDestination, currentEntry, isPasscodeEnabled)
+        (context as? android.app.Activity)?.window?.let { window ->
+            if (isSensitiveScreen) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainHomeScaffold(
+    scaffoldController: ScaffoldController,
+    navigationState: NavigationState,
+    navigator: Navigator,
+    currentEntry: NavKey?,
+    onPasscodeSetupSuccess: () -> Unit
+) {
+    val activeTab by remember {
+        derivedStateOf { resolveBottomTab(navigationState.topLevelRoute) }
+    }
+    val showBottomBar = isBottomBarVisible(currentEntry)
+
+    val entryProvider = buildMainEntryProvider(
+        navigator = navigator,
+        onPasscodeSetupSuccess = onPasscodeSetupSuccess
+    )
+
+    Scaffold(
+        topBar = {
+            if (scaffoldController.topBarConfig.show) {
+                AppTopBar(scaffoldController.topBarConfig)
+            }
+        },
+        snackbarHost = { SnackbarHost(scaffoldController.snackbarHostState) },
+        floatingActionButton = {
+            val config = scaffoldController.fabConfig
+            val icon = config.icon
+            if (config.show && icon != null) {
+                FloatingActionButton(onClick = config.onClick) {
+                    Icon(imageVector = icon, contentDescription = null)
+                }
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal),
+        bottomBar = {
+            AnimatedVisibility(showBottomBar) {
+                AppBottomBar(
+                    activeTab = activeTab,
+                    onTabSelected = { tab ->
+                        handleBottomTabSelection(
+                            tab = tab,
+                            activeTab = activeTab,
+                            navigationState = navigationState,
+                            navigator = navigator
+                        )
+                    }
+                )
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .padding(
+                    start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
+                    end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)
+                )
+                .fillMaxSize()
+        ) {
+            NavDisplay(
+                entries = navigationState.toDecoratedEntries(entryProvider),
+                sceneStrategies = listOf(
+                    remember { BottomSheetSceneStrategy<NavKey>() },
+                    remember { SinglePaneSceneStrategy<NavKey>() }
+                ),
+                onBack = { navigator.goBack() },
+                transitionSpec = {
+                    val initialTab = initialState.bottomTabOrNull()
+                    val targetTab = targetState.bottomTabOrNull()
+                    val direction = if (initialTab != null && targetTab != null && initialTab != targetTab) {
+                        if (targetTab.ordinal > initialTab.ordinal) 1 else -1
+                    } else {
+                        1
+                    }
+                    (slideInHorizontally { width -> direction * width } + fadeIn()).togetherWith(
+                        slideOutHorizontally { width -> -direction * width } + fadeOut()
+                    )
+                },
+                popTransitionSpec = {
+                    (slideInHorizontally { width -> -width } + fadeIn()).togetherWith(
+                        slideOutHorizontally { width -> width } + fadeOut()
+                    )
+                },
+            )
+        }
+    }
+}
+
+private fun resolveBottomTab(route: NavKey): BottomTab = when (route) {
+    Route.HomeRoot -> BottomTab.HOME
+    is Route.CalendarRoot -> BottomTab.CALENDAR
+    Route.GrowthRoot -> BottomTab.GROWTH
+    Route.ProfileRoot -> BottomTab.PROFILE
+    else -> BottomTab.HOME
+}
+
+private fun isBottomBarVisible(currentEntry: NavKey?): Boolean = when (currentEntry) {
+    is Route.AddChild,
+    is Route.RegisterChild,
+    is Route.Chat,
+    is Route.Passcode -> false
+    else -> true
+}
+
+private fun handleBottomTabSelection(
+    tab: BottomTab,
+    activeTab: BottomTab,
+    navigationState: NavigationState,
+    navigator: Navigator
+) {
+    if (activeTab == tab) {
+        val stack = navigationState.backStacks[navigationState.topLevelRoute]
+        while ((stack?.size ?: 0) > 1) {
+            stack?.removeAt(stack.lastIndex)
+        }
+    } else {
+        navigator.navigate(tab.root)
+    }
+}
+
+private fun buildMainEntryProvider(
+    navigator: Navigator,
+    onPasscodeSetupSuccess: () -> Unit
+) = entryProvider {
+    homeEntry(
+        onEventClick = { navigator.navigate(Route.EventDetails(eventId = it)) },
+        onVaccinationClick = { navigator.navigate(Route.VaccinationDetail(it)) },
+        onShowAllUpcoming = { navigator.navigate(Route.UpcomingEvents) },
+        onChatClick = { navigator.navigate(Route.Chat) },
+        onAiReportClick = { reportId -> navigator.navigate(Route.AiReport(reportId)) },
+        onBack = { navigator.goBack() }
+    )
+    calendarEntry(
+        onVaccinationClick = { navigator.navigate(Route.VaccinationDetail(it)) },
+        onChatClick = { navigator.navigate(Route.Chat) }
+    )
+    growthEntry(
+        onAddMeasurements = { navigator.navigate(Route.ChildDetails(it)) },
+        onBack = { navigator.goBack() },
+        onChatClick = { navigator.navigate(Route.Chat) }
+    )
+    profileEntry(
+        onAddChild = { navigator.navigate(Route.AddChild) },
+        onSettingsOpen = { navigator.navigate(Route.Settings) },
+        onBack = { navigator.goBack() },
+        onNavigateToPasscode = { mode -> navigator.navigate(Route.Passcode(mode)) }
+    )
+    entry<Route.Passcode> {
+        PasscodeScreen(
+            mode = it.mode,
+            onSuccess = {
+                if (it.mode == PasscodeMode.SETUP) {
+                    onPasscodeSetupSuccess()
+                }
+                navigator.goBack()
+            },
+            onBack = { navigator.goBack() }
+        )
+    }
+    commonEntries(
+        onBack = { navigator.goBack() }
+    )
 }

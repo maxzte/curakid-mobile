@@ -170,96 +170,26 @@ fun AddChildContent(
 
         Spacer(modifier = Modifier.height(CurakidTheme.paddings.medium))
 
-        ListItem(
-            overlineContent = {
-                if (formState.birthDateMillis != 0L) {
-                    Text(text = stringResource(R.string.add_child_birth_date))
-                }
-            },
-            trailingContent = {
-                Icon(
-                    imageVector = Icons.Default.CalendarMonth,
-                    contentDescription = stringResource(R.string.content_desc_calendar)
-                )
-            },
-            modifier = Modifier
-                .clip(CurakidTheme.shapes.medium)
-                .clickable { showDatePickerDialog = true }
-        ) {
-            Text(
-                text = if (formState.birthDateMillis == 0L) {
-                    stringResource(R.string.add_child_select_birth_date)
-                } else {
-                    Instant.ofEpochMilli(formState.birthDateMillis)
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDate()
-                        .toString()
-                }
-            )
-        }
+        AddChildBirthDateRow(
+            birthDateMillis = formState.birthDateMillis,
+            onClick = { showDatePickerDialog = true }
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Gender.entries.forEach { g ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { onGenderChange(g) }
-                ) {
-                    RadioButton(
-                        selected = formState.gender == g,
-                        onClick = { onGenderChange(g) }
-                    )
-                    Text(
-                        text = stringResource(
-                            if (g == Gender.MALE) R.string.gender_male else R.string.gender_female
-                        )
-                    )
-                }
-            }
-        }
+        AddChildGenderRow(
+            selectedGender = formState.gender,
+            onGenderChange = onGenderChange
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onPrematureChange(!formState.isPremature) }
-        ) {
-            Checkbox(
-                checked = formState.isPremature,
-                onCheckedChange = { onPrematureChange(it) }
-            )
-            Text(
-                text = stringResource(R.string.add_child_preterm),
-                modifier = Modifier.padding(start = CurakidTheme.paddings.spaceXs)
-            )
-        }
-
-        if (formState.isPremature) {
-            Spacer(modifier = Modifier.height(CurakidTheme.paddings.medium))
-            CuraKidTextField(
-                value = if (formState.gestationalWeeks == 0) "" else formState.gestationalWeeks.toString(),
-                onValueChange = {
-                    val newValue = it.filter { char -> char.isDigit() }
-                    if (newValue.isEmpty()) {
-                        onGestationalWeeksChange(0)
-                    } else {
-                        val weeks = newValue.toIntOrNull() ?: formState.gestationalWeeks
-                        if (weeks <= 42) {
-                            onGestationalWeeksChange(weeks)
-                        }
-                    }
-                },
-                label = stringResource(R.string.add_child_birth_week),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                error = if (formState.isPremature && formState.gestationalWeeks !in 20..37 && formState.gestationalWeeks != 0)
-                    stringResource(R.string.add_child_gestational_weeks_error) else null
-            )
-        }
+        AddChildPrematureSection(
+            isPremature = formState.isPremature,
+            gestationalWeeks = formState.gestationalWeeks,
+            onPrematureChange = onPrematureChange,
+            onGestationalWeeksChange = onGestationalWeeksChange
+        )
 
         MedicalCategory.entries.forEach { category ->
             Spacer(modifier = Modifier.height(CurakidTheme.paddings.medium))
@@ -278,6 +208,111 @@ fun AddChildContent(
             loading = isLoading,
             enabled = formState.isFormValid,
             onClick = onSubmit,
+        )
+    }
+}
+
+@Composable
+private fun AddChildBirthDateRow(
+    birthDateMillis: Long,
+    onClick: () -> Unit
+) {
+    ListItem(
+        overlineContent = {
+            if (birthDateMillis != 0L) {
+                Text(text = stringResource(R.string.add_child_birth_date))
+            }
+        },
+        trailingContent = {
+            Icon(
+                imageVector = Icons.Default.CalendarMonth,
+                contentDescription = stringResource(R.string.content_desc_calendar)
+            )
+        },
+        modifier = Modifier
+            .clip(CurakidTheme.shapes.medium)
+            .clickable(onClick = onClick)
+    ) {
+        Text(
+            text = if (birthDateMillis == 0L) {
+                stringResource(R.string.add_child_select_birth_date)
+            } else {
+                Instant.ofEpochMilli(birthDateMillis)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDate()
+                    .toString()
+            }
+        )
+    }
+}
+
+@Composable
+private fun AddChildGenderRow(
+    selectedGender: Gender,
+    onGenderChange: (Gender) -> Unit
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Gender.entries.forEach { gender ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable { onGenderChange(gender) }
+            ) {
+                RadioButton(
+                    selected = selectedGender == gender,
+                    onClick = { onGenderChange(gender) }
+                )
+                Text(
+                    text = stringResource(
+                        if (gender == Gender.MALE) R.string.gender_male else R.string.gender_female
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddChildPrematureSection(
+    isPremature: Boolean,
+    gestationalWeeks: Int,
+    onPrematureChange: (Boolean) -> Unit,
+    onGestationalWeeksChange: (Int) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onPrematureChange(!isPremature) }
+    ) {
+        Checkbox(
+            checked = isPremature,
+            onCheckedChange = onPrematureChange
+        )
+        Text(
+            text = stringResource(R.string.add_child_preterm),
+            modifier = Modifier.padding(start = CurakidTheme.paddings.spaceXs)
+        )
+    }
+
+    if (isPremature) {
+        Spacer(modifier = Modifier.height(CurakidTheme.paddings.medium))
+        val showWeeksError = gestationalWeeks !in 20..37 && gestationalWeeks != 0
+        CuraKidTextField(
+            value = if (gestationalWeeks == 0) "" else gestationalWeeks.toString(),
+            onValueChange = { input ->
+                val digits = input.filter { char -> char.isDigit() }
+                if (digits.isEmpty()) {
+                    onGestationalWeeksChange(0)
+                } else {
+                    val weeks = digits.toIntOrNull() ?: gestationalWeeks
+                    if (weeks <= 42) {
+                        onGestationalWeeksChange(weeks)
+                    }
+                }
+            },
+            label = stringResource(R.string.add_child_birth_week),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            error = if (showWeeksError) stringResource(R.string.add_child_gestational_weeks_error) else null
         )
     }
 }

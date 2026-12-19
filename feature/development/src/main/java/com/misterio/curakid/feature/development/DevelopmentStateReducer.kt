@@ -28,60 +28,16 @@ internal object DevelopmentStateReducer {
         state: DevelopmentUiState,
         snapshot: DevelopmentDataSnapshot
     ): DevelopmentUiState {
-        val dbAnswers = mutableListOf<AnswerUI>()
-        snapshot.assessments.forEach { assessment ->
-            assessment.answers.forEach { ans ->
-                val qId = ans.question?.id ?: return@forEach
-                val opt = ans.selectedOption ?: return@forEach
-                dbAnswers.add(
-                    AnswerUI(
-                        assessmentId = assessment.id,
-                        questionId = qId,
-                        option = opt,
-                        originalOptionId = opt.id
-                    )
-                )
-            }
-        }
-
-        val mergedAnswers = dbAnswers.toMutableList()
-        state.pendingAnswers.forEach { (qId, pending) ->
-            val existingIndex = mergedAnswers.indexOfFirst { it.questionId == qId }
-            val period = state.currentPeriod ?: snapshot.periods.firstOrNull()
-            val option = period?.questions
-                ?.find { it.id == qId }
-                ?.options
-                ?.find { it.id == pending.selectedOptionId }
-
-            if (option != null) {
-                if (existingIndex != -1) {
-                    mergedAnswers[existingIndex] = mergedAnswers[existingIndex].copy(option = option)
-                } else {
-                    mergedAnswers.add(AnswerUI(assessmentId = null, questionId = qId, option = option))
-                }
-            }
-        }
-
-        val currentPeriod = state.currentPeriod?.let { cur ->
-            snapshot.periods.find { it.id == cur.id }
-        } ?: run {
-            val ageInMonths = snapshot.child.ageInMonths
-            snapshot.periods.find { ageInMonths >= it.minMonths && ageInMonths <= it.maxMonths }
-                ?: snapshot.periods.firstOrNull()
-        }
-
+        val mergedAnswers = mergeSnapshotAnswers(state, snapshot)
+        val currentPeriod = resolveCurrentPeriod(state.currentPeriod, snapshot)
         val currentAiReport = snapshot.reports.find { it.lifePeriodId == currentPeriod?.id }
         val (remaining, met) = calculateRequirementMet(mergedAnswers, state.pendingAnswers, currentPeriod)
-
-        val ageInMonths = snapshot.child.ageInMonths
-        val isCurrentActivePeriod = currentPeriod != null &&
-            ageInMonths >= currentPeriod.minMonths && ageInMonths <= currentPeriod.maxMonths + 1
-
-        val shouldShowAgePrompt = currentPeriod != null &&
-            isCurrentActivePeriod &&
-            ageInMonths > currentPeriod.maxMonths &&
-            currentAiReport == null &&
-            !state.isCompleted
+        val shouldShowAgePrompt = shouldShowAgeTransitionPrompt(
+            currentPeriod = currentPeriod,
+            ageInMonths = snapshot.child.ageInMonths,
+            currentAiReport = currentAiReport,
+            isCompleted = state.isCompleted
+        )
 
         val summary = currentPeriod?.questions?.toSummary(mergedAnswers) ?: MilestoneSummary(0, 0, 0, 0)
         val isAllAnswered = summary.completed == summary.totalQuestions && summary.totalQuestions > 0
@@ -101,6 +57,66 @@ internal object DevelopmentStateReducer {
             isMinAnswersRequirementMet = met,
             showAgeTransitionPrompt = shouldShowAgePrompt
         )
+    }
+
+    private fun mergeSnapshotAnswers(
+        state: DevelopmentUiState,
+        snapshot: DevelopmentDataSnapshot
+    ): List<AnswerUI> {
+        val mergedAnswers = snapshot.assessments
+            .flatMap { assessment ->
+                assessment.answers.mapNotNull { ans ->
+                    val qId = ans.question?.id ?: return@mapNotNull null
+                    val opt = ans.selectedOption ?: return@mapNotNull null
+                    AnswerUI(
+                        assessmentId = assessment.id,
+                        questionId = qId,
+                        option = opt,
+                        originalOptionId = opt.id
+                    )
+                }
+            }
+            .toMutableList()
+
+        val period = state.currentPeriod ?: snapshot.periods.firstOrNull()
+        state.pendingAnswers.forEach { (qId, pending) ->
+            val option = period?.questions
+                ?.find { it.id == qId }
+                ?.options
+                ?.find { it.id == pending.selectedOptionId }
+                ?: return@forEach
+
+            val existingIndex = mergedAnswers.indexOfFirst { it.questionId == qId }
+            if (existingIndex != -1) {
+                mergedAnswers[existingIndex] = mergedAnswers[existingIndex].copy(option = option)
+            } else {
+                mergedAnswers.add(AnswerUI(assessmentId = null, questionId = qId, option = option))
+            }
+        }
+        return mergedAnswers
+    }
+
+    private fun resolveCurrentPeriod(
+        existingPeriod: LifePeriod?,
+        snapshot: DevelopmentDataSnapshot
+    ): LifePeriod? {
+        if (existingPeriod != null) {
+            return snapshot.periods.find { it.id == existingPeriod.id }
+        }
+        val ageInMonths = snapshot.child.ageInMonths
+        return snapshot.periods.find { ageInMonths >= it.minMonths && ageInMonths <= it.maxMonths }
+            ?: snapshot.periods.firstOrNull()
+    }
+
+    private fun shouldShowAgeTransitionPrompt(
+        currentPeriod: LifePeriod?,
+        ageInMonths: Int,
+        currentAiReport: LifePeriodAiReport?,
+        isCompleted: Boolean
+    ): Boolean {
+        if (currentPeriod == null || currentAiReport != null || isCompleted) return false
+        val isCurrentActivePeriod = ageInMonths in currentPeriod.minMonths..(currentPeriod.maxMonths + 1)
+        return isCurrentActivePeriod && ageInMonths > currentPeriod.maxMonths
     }
 
     fun applyPeriodSelection(

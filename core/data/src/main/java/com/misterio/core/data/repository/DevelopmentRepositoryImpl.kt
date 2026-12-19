@@ -39,8 +39,10 @@ class DevelopmentRepositoryImpl @Inject constructor(
             val elapsed = System.currentTimeMillis() - lastSync
             val currentEntities = dao.getLifePeriods().first()
             val hasEmptyQuestions = currentEntities.isNotEmpty() && currentEntities.any { it.questions.isEmpty() }
-            
-            if (lastSync > 0 && elapsed < SYNC_INTERVAL_MS && currentEntities.isNotEmpty() && !hasEmptyQuestions) {
+            val isCacheFresh = lastSync > 0 && elapsed < SYNC_INTERVAL_MS
+            val isCachePopulated = currentEntities.isNotEmpty() && !hasEmptyQuestions
+
+            if (isCacheFresh && isCachePopulated) {
                 AppLogger.d(TAG, "syncLifePeriods: Skipping, last sync was ${elapsed / 1000}s ago and cache is populated")
                 return Result.success(Unit)
             }

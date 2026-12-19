@@ -63,70 +63,100 @@ fun OfflineIndicator(
     onRetrySync: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val showBanner = !isConnected || isSyncing || hasSyncFailure
-    val isFailureBanner = isConnected && !isSyncing && hasSyncFailure
+    val bannerStyle = resolveOfflineBannerStyle(
+        isConnected = isConnected,
+        isSyncing = isSyncing,
+        hasSyncFailure = hasSyncFailure
+    )
 
     AnimatedVisibility(
-        visible = showBanner,
+        visible = bannerStyle != null,
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut(),
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
     ) {
-        val backgroundColor = when {
-            !isConnected || isFailureBanner -> CurakidTheme.colors.errorContainer
-            else -> CurakidTheme.colors.surfaceVariant
+        if (bannerStyle != null) {
+            OfflineBannerContent(
+                style = bannerStyle,
+                onRetrySync = onRetrySync
+            )
         }
-        val contentColor = when {
-            !isConnected || isFailureBanner -> CurakidTheme.colors.onErrorContainer
-            else -> CurakidTheme.colors.onSurfaceVariant
-        }
-        val icon = when {
-            !isConnected -> Icons.Default.CloudOff
-            isSyncing -> Icons.Default.Refresh
-            else -> Icons.Default.Warning
-        }
-        val messageRes = when {
-            !isConnected -> R.string.offline_mode
-            isSyncing -> R.string.syncing_with_server
-            else -> R.string.sync_failed_tap_to_retry
-        }
+    }
+}
 
-        val bannerModifier = if (isFailureBanner) {
-            Modifier
-                .fillMaxWidth()
-                .background(backgroundColor)
-                .clickable(role = Role.Button, onClick = onRetrySync)
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-        } else {
-            Modifier
-                .fillMaxWidth()
-                .background(backgroundColor)
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-        }
+private data class OfflineBannerStyle(
+    val isError: Boolean,
+    val isClickableRetry: Boolean,
+    val icon: ImageVector,
+    val messageRes: Int
+)
 
-        Box(
-            modifier = bannerModifier,
-            contentAlignment = Alignment.Center
+private fun resolveOfflineBannerStyle(
+    isConnected: Boolean,
+    isSyncing: Boolean,
+    hasSyncFailure: Boolean
+): OfflineBannerStyle? = when {
+    !isConnected -> OfflineBannerStyle(
+        isError = true,
+        isClickableRetry = false,
+        icon = Icons.Default.CloudOff,
+        messageRes = R.string.offline_mode
+    )
+    isSyncing -> OfflineBannerStyle(
+        isError = false,
+        isClickableRetry = false,
+        icon = Icons.Default.Refresh,
+        messageRes = R.string.syncing_with_server
+    )
+    hasSyncFailure -> OfflineBannerStyle(
+        isError = true,
+        isClickableRetry = true,
+        icon = Icons.Default.Warning,
+        messageRes = R.string.sync_failed_tap_to_retry
+    )
+    else -> null
+}
+
+@Composable
+private fun OfflineBannerContent(
+    style: OfflineBannerStyle,
+    onRetrySync: () -> Unit
+) {
+    val backgroundColor = if (style.isError) CurakidTheme.colors.errorContainer else CurakidTheme.colors.surfaceVariant
+    val contentColor = if (style.isError) CurakidTheme.colors.onErrorContainer else CurakidTheme.colors.onSurfaceVariant
+    val baseModifier = Modifier
+        .fillMaxWidth()
+        .background(backgroundColor)
+    val bannerModifier = if (style.isClickableRetry) {
+        baseModifier
+            .clickable(role = Role.Button, onClick = onRetrySync)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    } else {
+        baseModifier.padding(horizontal = 16.dp, vertical = 6.dp)
+    }
+
+    Box(
+        modifier = bannerModifier,
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(messageRes),
-                    color = contentColor,
-                    style = CurakidTheme.typography.labelSmall
-                )
-            }
+            Icon(
+                imageVector = style.icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(style.messageRes),
+                color = contentColor,
+                style = CurakidTheme.typography.labelSmall
+            )
         }
     }
 }

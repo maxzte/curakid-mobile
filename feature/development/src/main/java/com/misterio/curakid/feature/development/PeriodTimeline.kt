@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.misterio.core.domain.model.LifePeriod
 import com.misterio.core.domain.model.LifePeriodDescription
+import com.misterio.core.domain.model.Milestones
 import androidx.compose.ui.res.stringResource
 import com.misterio.core.domain.model.PeriodReadiness
 import com.misterio.core.ui.theme.CurakidTheme
@@ -168,12 +169,11 @@ fun PeriodDescriptionCard(
 
     val cleanTitle = description.title.takeIf { it.isNotBlank() }
     val cleanSubtitle = description.subtitle.takeIf { it.isNotBlank() }
-    val hasMilestones = description.milestones.movement.isNotBlank() ||
-            description.milestones.speech.isNotBlank() ||
-            description.milestones.cognition.isNotBlank()
+    val hasHeader = cleanTitle != null || cleanSubtitle != null
+    val hasMilestones = description.milestones.hasAnyContent()
     val hasTips = description.tips.isNotEmpty()
 
-    if (cleanTitle == null && cleanSubtitle == null && !hasMilestones && !hasTips) {
+    if (!hasHeader && !hasMilestones && !hasTips) {
         return
     }
 
@@ -181,7 +181,7 @@ fun PeriodDescriptionCard(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(CurakidTheme.paddings.small)
     ) {
-        if (!cleanTitle.isNullOrBlank()) {
+        if (cleanTitle != null) {
             Text(
                 text = cleanTitle,
                 style = CurakidTheme.typography.titleMedium.copy(
@@ -190,7 +190,7 @@ fun PeriodDescriptionCard(
                 )
             )
         }
-        if (!cleanSubtitle.isNullOrBlank()) {
+        if (cleanSubtitle != null) {
             Text(
                 text = cleanSubtitle,
                 style = CurakidTheme.typography.bodyMedium.copy(
@@ -226,7 +226,7 @@ fun PeriodDescriptionCard(
             )
         }
 
-        if (description.tips.isNotEmpty()) {
+        if (hasTips) {
             Spacer(Modifier.height(4.dp))
 
             Column(
@@ -305,3 +305,6 @@ fun MilestoneItem(
         }
     }
 }
+
+private fun Milestones.hasAnyContent(): Boolean =
+    movement.isNotBlank() || speech.isNotBlank() || cognition.isNotBlank()

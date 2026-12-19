@@ -60,32 +60,34 @@ fun MessageList(
             }
 
             reversedMessages.forEach { message ->
-                val isUser = message.userText.isNotEmpty()
-                val parsedNode = message.parsedAstNode
-                val isStreaming = message.isStreaming
-
-                if (!isUser && !isStreaming && parsedNode != null) {
-                    // If AI message had URGENT_RED_FLAG
-                    if (message.urgencyLevel == "URGENT_RED_FLAG") {
-                        item(key = "${message.id}_alert") {
-                            UrgencyAlertCard(message = stringResource(R.string.chat_urgency_red_flag_alert))
-                        }
-                    }
-                    renderMarkdownLazy(parsedNode, message.id)
-                    if (message.verifiedSources.isNotEmpty()) {
-                        item(key = "${message.id}_sources") {
-                            VerifiedSourcesChips(sources = message.verifiedSources)
-                        }
-                    }
-                } else {
-                    item(
-                        key = message.id,
-                        contentType = if (isUser) "user" else "ai_streaming"
-                    ) {
-                        MessageBubble(message = message)
-                    }
-                }
+                renderChatMessageItem(message)
             }
+        }
+    }
+}
+
+private fun LazyListScope.renderChatMessageItem(message: ChatMessageUiModel) {
+    val isUser = message.userText.isNotEmpty()
+    val parsedNode = message.parsedAstNode
+
+    if (!isUser && !message.isStreaming && parsedNode != null) {
+        if (message.urgencyLevel == "URGENT_RED_FLAG") {
+            item(key = "${message.id}_alert") {
+                UrgencyAlertCard(message = stringResource(R.string.chat_urgency_red_flag_alert))
+            }
+        }
+        renderMarkdownLazy(parsedNode, message.id)
+        if (message.verifiedSources.isNotEmpty()) {
+            item(key = "${message.id}_sources") {
+                VerifiedSourcesChips(sources = message.verifiedSources)
+            }
+        }
+    } else {
+        item(
+            key = message.id,
+            contentType = if (isUser) "user" else "ai_streaming"
+        ) {
+            MessageBubble(message = message)
         }
     }
 }
