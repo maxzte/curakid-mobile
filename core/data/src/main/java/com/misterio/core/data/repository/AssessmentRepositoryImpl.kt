@@ -146,7 +146,7 @@ class AssessmentRepositoryImpl @Inject constructor(
         var tempAssessment: ChildAssessment? = null
         originalEntity?.let { entity ->
             val updatedAnswers = entity.answers.toMutableList()
-            val lifePeriods = lifePeriodDao.getLifePeriods().firstOrNull() ?: emptyList()
+            val lifePeriods = lifePeriodDao.getLifePeriods().firstOrNull().orEmpty()
             val allQuestions = lifePeriods.flatMap { it.toDomain().questions }
             val question = allQuestions.find { it.id == answer.questionId }
             val option = question?.options?.find { it.id == answer.selectedOptionId }

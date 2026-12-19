@@ -115,7 +115,7 @@ class ChildDetailsViewModel @Inject constructor(
         childFlow.filterNotNull(),
         _normsCache
     ) { type, _, cache ->
-        cache[type] ?: emptyList()
+        cache[type].orEmpty()
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -236,7 +236,7 @@ class ChildDetailsViewModel @Inject constructor(
         val typeNorms = _normsCache.value[type] ?: return null
 
         val targetX = if (type == GrowthChartType.WeightForHeight) {
-            val measurementsList = (measurements.value as? UiState.Success<List<Measurement>>)?.data ?: emptyList()
+            val measurementsList = (measurements.value as? UiState.Success<List<Measurement>>)?.data.orEmpty()
             measurementsList.lastOrNull()?.height ?: 75.0
         } else {
             AgeCalculator.calculateAgeInDays(child.effectiveBirthDate).toDouble()

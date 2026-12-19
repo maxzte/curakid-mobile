@@ -81,8 +81,7 @@ class CurakidFirebaseMessagingService : FirebaseMessagingService() {
                 ?: remoteMessage.data["title"]
                 ?: "CuraKid"
             val body = remoteMessage.notification?.body
-                ?: remoteMessage.data["body"]
-                ?: ""
+                ?: remoteMessage.data["body"].orEmpty()
 
             val eventId = remoteMessage.data[EventNotificationWorker.EXTRA_EVENT_ID]
                 ?: remoteMessage.data["eventId"]

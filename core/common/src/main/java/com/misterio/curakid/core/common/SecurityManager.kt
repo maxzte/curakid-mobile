@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
+import java.io.IOException
+import java.security.GeneralSecurityException
 import java.security.InvalidKeyException
 import java.security.KeyStore
 import java.security.UnrecoverableKeyException
@@ -98,7 +100,13 @@ open class SecurityManager @Inject constructor(
                 decrypted.toByteArray(Charsets.UTF_8),
                 enteredPasscode.toByteArray(Charsets.UTF_8)
             )
-        } catch (e: Exception) {
+        } catch (e: GeneralSecurityException) {
+            AppLogger.w("SecurityManager", "Passcode verification failed", e)
+            false
+        } catch (e: IllegalArgumentException) {
+            AppLogger.w("SecurityManager", "Passcode verification failed", e)
+            false
+        } catch (e: IOException) {
             AppLogger.w("SecurityManager", "Passcode verification failed", e)
             false
         }

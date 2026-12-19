@@ -55,7 +55,7 @@ internal object CalendarSavedState {
             eventIdHandled = handle.get<Boolean>(KEY_EVENT_ID_HANDLED) ?: false,
             eventForm = EventFormState(
                 id = formId,
-                title = handle.get<String>(KEY_FORM_TITLE) ?: "",
+                title = handle.get<String>(KEY_FORM_TITLE).orEmpty(),
                 type = formType,
                 date = formDate,
                 location = handle.get<String>(KEY_FORM_LOCATION),

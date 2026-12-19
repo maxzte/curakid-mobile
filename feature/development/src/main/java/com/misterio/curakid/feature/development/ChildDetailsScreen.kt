@@ -56,7 +56,7 @@ fun ChildDetailsScreen(
     val selectedChartType by viewModel.selectedChartType.collectAsStateWithLifecycle()
 
     val child = childState.getOrNull()
-    val measurements = measurementsState.getOrNull() ?: emptyList()
+    val measurements = measurementsState.getOrNull().orEmpty()
 
     if (childState is UiState.Loading || measurementsState is UiState.Loading) {
         LoadingScreen()

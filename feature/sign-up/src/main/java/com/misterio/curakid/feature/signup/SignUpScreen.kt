@@ -146,7 +146,7 @@ fun SignUpContent(
                 tag = "TERMS",
                 styles = linkStyle,
                 linkInteractionListener = {
-                    termsUrl?.let { onShowDocument(it, termsTitle) }
+                    termsUrl?.let { url -> onShowDocument(url, termsTitle) }
                 }
             )
         ) {
@@ -167,7 +167,7 @@ fun SignUpContent(
                 tag = "PRIVACY",
                 styles = linkStyle,
                 linkInteractionListener = {
-                    privacyUrl?.let { onShowDocument(it, privacyTitle) }
+                    privacyUrl?.let { url -> onShowDocument(url, privacyTitle) }
                 }
             )
         ) {

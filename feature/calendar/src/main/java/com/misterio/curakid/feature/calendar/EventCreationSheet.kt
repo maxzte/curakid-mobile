@@ -167,7 +167,7 @@ fun EventCreationSheet(
 
         if (state.type == EventType.DOCTOR) {
             OutlinedTextField(
-                value = state.location ?: "",
+                value = state.location.orEmpty(),
                 onValueChange = { onStateChange(state.copy(location = it)) },
                 label = { Text(stringResource(R.string.location)) },
                 modifier = Modifier.fillMaxWidth()
@@ -175,7 +175,7 @@ fun EventCreationSheet(
         }
 
         OutlinedTextField(
-            value = state.description ?: "",
+            value = state.description.orEmpty(),
             onValueChange = { onStateChange(state.copy(description = it)) },
             label = { Text(stringResource(R.string.description)) },
             modifier = Modifier.fillMaxWidth(),

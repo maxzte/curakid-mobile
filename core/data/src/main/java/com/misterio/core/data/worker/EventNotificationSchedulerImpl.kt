@@ -105,7 +105,7 @@ class EventNotificationSchedulerImpl @Inject constructor(
         val intent = Intent(context, EventAlarmReceiver::class.java).apply {
             putExtra(EventAlarmReceiver.EXTRA_EVENT_ID, event.id.toString())
             putExtra(EventAlarmReceiver.EXTRA_EVENT_TITLE, event.title)
-            putExtra(EventAlarmReceiver.EXTRA_EVENT_DESCRIPTION, event.description ?: "")
+            putExtra(EventAlarmReceiver.EXTRA_EVENT_DESCRIPTION, event.description.orEmpty())
         }
 
         return PendingIntent.getBroadcast(

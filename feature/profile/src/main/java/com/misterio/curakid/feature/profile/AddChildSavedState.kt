@@ -21,15 +21,15 @@ internal object AddChildSavedState {
             ?: Gender.MALE
 
         return AddChildFormState(
-            name = handle.get<String>(KEY_NAME) ?: "",
+            name = handle.get<String>(KEY_NAME).orEmpty(),
             birthDateMillis = handle.get<Long>(KEY_BIRTH_DATE) ?: 0L,
             gender = gender,
             isPremature = handle.get<Boolean>(KEY_PREMATURE) ?: false,
             gestationalWeeks = handle.get<Int>(KEY_WEEKS) ?: 0,
-            allergies = handle.get<ArrayList<String>>(KEY_ALLERGIES)?.toList() ?: emptyList(),
-            chronicDiseases = handle.get<ArrayList<String>>(KEY_CHRONIC)?.toList() ?: emptyList(),
-            pastDiseases = handle.get<ArrayList<String>>(KEY_PAST)?.toList() ?: emptyList(),
-            specialFeatures = handle.get<ArrayList<String>>(KEY_FEATURES)?.toList() ?: emptyList(),
+            allergies = handle.get<ArrayList<String>>(KEY_ALLERGIES)?.toList().orEmpty(),
+            chronicDiseases = handle.get<ArrayList<String>>(KEY_CHRONIC)?.toList().orEmpty(),
+            pastDiseases = handle.get<ArrayList<String>>(KEY_PAST)?.toList().orEmpty(),
+            specialFeatures = handle.get<ArrayList<String>>(KEY_FEATURES)?.toList().orEmpty(),
         )
     }
 

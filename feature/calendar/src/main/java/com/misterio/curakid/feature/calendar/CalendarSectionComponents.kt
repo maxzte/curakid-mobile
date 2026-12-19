@@ -101,7 +101,7 @@ internal fun CalendarMonthCard(
                     Day(
                         day = day,
                         isSelected = selectedDate == day.date,
-                        eventTypes = eventTypesByDate[day.date] ?: emptyList(),
+                        eventTypes = eventTypesByDate[day.date].orEmpty(),
                         onClick = {
                             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                             onDateSelected(it.date)

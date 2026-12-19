@@ -13,7 +13,7 @@ object PeriodReadinessCalculator {
     ): Pair<Int, Boolean> {
         val totalQuestions = period?.questions?.size ?: 0
         if (totalQuestions == 0) return 0 to true
-        val periodQuestionIds = period?.questions?.map { it.id }?.toSet() ?: emptySet()
+        val periodQuestionIds = period?.questions?.map { it.id }?.toSet().orEmpty()
         val answeredCount = answeredQuestionIds.count { it in periodQuestionIds }
         val targetCount = ceil(totalQuestions * 0.8).toInt()
         val remaining = max(0, targetCount - answeredCount)

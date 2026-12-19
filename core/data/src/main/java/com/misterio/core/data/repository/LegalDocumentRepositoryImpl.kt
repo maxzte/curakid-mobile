@@ -24,7 +24,7 @@ class LegalDocumentRepositoryImpl @Inject constructor(
     override suspend fun getLegalDocuments(): Result<List<LegalDocument>> {
         return safeApiCall {
             legalDocumentApi.getAllDocuments()
-        }.map { it.map { it.toDomain() } }
+        }.map { documents -> documents.map { it.toDomain() } }
     }
 
     override suspend fun downloadContent(url: String): Result<String> = withContext(ioDispatcher) {

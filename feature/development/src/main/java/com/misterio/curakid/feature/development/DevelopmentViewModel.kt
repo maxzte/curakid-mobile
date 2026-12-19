@@ -163,7 +163,7 @@ class DevelopmentViewModel @Inject constructor(
                     val answersToSave = state.pendingAnswers.toMap()
                     if (answersToSave.isEmpty()) return@collectLatest
 
-                    _uiState.update { it.copy(isSaving = true) }
+                    _uiState.update { currentState -> currentState.copy(isSaving = true) }
 
                     answersToSave.forEach { (qId, answer) ->
                         val periodId = state.currentPeriod?.id ?: return@forEach
@@ -186,7 +186,7 @@ class DevelopmentViewModel @Inject constructor(
                         }
                     }
 
-                    _uiState.update { it.copy(isSaving = false) }
+                    _uiState.update { currentState -> currentState.copy(isSaving = false) }
                 }
         }
     }

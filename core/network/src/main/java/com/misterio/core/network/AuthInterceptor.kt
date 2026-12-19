@@ -8,6 +8,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Response
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,9 +30,10 @@ class AuthInterceptor @Inject constructor(
                         tokenManager.waitForInitialization()
                     }
                 }
-            } catch (e: Exception) {
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
                 if (BuildConfig.DEBUG) {
-                    AppLogger.e(TAG, "intercept: TokenManager initialization FAILED for ${requestUrl.encodedPath}", e)
+                    AppLogger.e(TAG, "intercept: TokenManager initialization interrupted for ${requestUrl.encodedPath}", e)
                 }
             }
         }
@@ -44,7 +46,7 @@ class AuthInterceptor @Inject constructor(
         
         return try {
             chain.proceed(requestBuilder.build())
-        } catch (e: Exception) {
+        } catch (e: IOException) {
             if (BuildConfig.DEBUG) {
                 AppLogger.e(TAG, "intercept: EXCEPTION for ${requestUrl.encodedPath}", e)
             }

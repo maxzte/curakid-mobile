@@ -51,8 +51,8 @@ fun RulerSlider(
     val tickColor = CurakidTheme.colors.outline
     val textColor = CurakidTheme.colors.onSurfaceVariant
 
-    fun snapToTick(value: Float, step: Float): Float {
-        return (round(value / step) * step)
+    fun snapToTick(targetValue: Float, tickStep: Float): Float {
+        return (round(targetValue / tickStep) * tickStep)
     }
 
     // Sync animatableValue with external value if external change is not from animation

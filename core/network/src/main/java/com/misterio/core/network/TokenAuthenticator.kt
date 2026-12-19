@@ -11,10 +11,14 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.SerializationException
 import okhttp3.Authenticator
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Route
+import retrofit2.HttpException
+import java.io.IOException
+import java.security.GeneralSecurityException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -107,7 +111,18 @@ class TokenAuthenticator internal constructor(
             runBlocking {
                 job.await()
             }
-        } catch (e: Exception) {
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            AppLogger.e(TAG, "authenticate: Refresh job interrupted", e)
+            null
+        } catch (e: CancellationException) {
+            // OkHttp's non-suspend Authenticator aborts retry via null when the refresh scope is cancelled.
+            AppLogger.w(TAG, "authenticate: Refresh job cancelled", e)
+            null
+        } catch (e: IOException) {
+            AppLogger.e(TAG, "authenticate: Refresh job failed", e)
+            null
+        } catch (e: GeneralSecurityException) {
             AppLogger.e(TAG, "authenticate: Refresh job failed", e)
             null
         }
@@ -139,8 +154,14 @@ class TokenAuthenticator internal constructor(
             )
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "performRefresh: Exception during API call", e)
+        } catch (e: IOException) {
+            AppLogger.e(TAG, "performRefresh: Network error during API call", e)
+            null
+        } catch (e: HttpException) {
+            AppLogger.e(TAG, "performRefresh: HTTP error during API call", e)
+            null
+        } catch (e: SerializationException) {
+            AppLogger.e(TAG, "performRefresh: Serialization error during API call", e)
             null
         }
 

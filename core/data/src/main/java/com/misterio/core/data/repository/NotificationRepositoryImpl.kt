@@ -57,7 +57,7 @@ class NotificationRepositoryImpl @Inject constructor(
         if (enabled) {
             val child = childRepository.getSelectedChild().firstOrNull()
             if (child != null) {
-                val events = eventRepository.getEvents(child.id).firstOrNull() ?: emptyList()
+                val events = eventRepository.getEvents(child.id).firstOrNull().orEmpty()
                 eventNotificationScheduler.schedule(events)
             }
         } else {

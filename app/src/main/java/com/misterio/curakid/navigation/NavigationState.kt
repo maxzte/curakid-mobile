@@ -97,7 +97,7 @@ class NavigationState(
 
         // Only return the entries for the stacks that are currently in use.
         return getTopLevelRoutesInUse()
-            .flatMap { decoratedEntries[it] ?: emptyList() }
+            .flatMap { decoratedEntries[it].orEmpty() }
     }
 
     /**

@@ -129,13 +129,13 @@ class ChatRepositoryImpl @Inject constructor(
                         val metaObj = Json.parseToJsonElement(data).jsonObject
                         val urgency = metaObj["urgencyLevel"]?.jsonPrimitive?.contentOrNull ?: "ROUTINE"
                         val intent = metaObj["intent"]?.jsonPrimitive?.contentOrNull ?: "SYMPTOM_OR_ILLNESS"
-                        val status = metaObj["statusMessage"]?.jsonPrimitive?.contentOrNull ?: ""
+                        val status = metaObj["statusMessage"]?.jsonPrimitive?.contentOrNull.orEmpty()
                         val sources = metaObj["verifiedSources"]?.jsonArray
                             ?.mapNotNull { it.jsonPrimitive.contentOrNull }
-                            ?: emptyList()
+                            .orEmpty()
                         val prompts = metaObj["suggestedPrompts"]?.jsonArray
                             ?.mapNotNull { it.jsonPrimitive.contentOrNull }
-                            ?: emptyList()
+                            .orEmpty()
                         trySend(
                             ChatStreamEvent.Metadata(
                                 urgencyLevel = urgency,

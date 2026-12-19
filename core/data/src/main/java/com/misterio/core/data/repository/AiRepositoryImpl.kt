@@ -30,8 +30,8 @@ class AiRepositoryImpl @Inject constructor(
     override fun getReportBy(id: UUID): Flow<MeasurementAiReport> {
         return childReportDao.getReportById(id).map { entity ->
             MeasurementAiReport(
-                text = entity?.reportText ?: "",
-                recommendations = entity?.recommendations ?: "",
+                text = entity?.reportText.orEmpty(),
+                recommendations = entity?.recommendations.orEmpty(),
             )
         }
     }

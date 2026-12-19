@@ -35,7 +35,7 @@ style:
 
 standard-library:
   UseOrEmpty:
-    active: false
+    active: true
   UseRequire:
     active: false
 
@@ -45,7 +45,7 @@ performance:
 
 naming:
   NoNameShadowing:
-    active: false
+    active: true
   FunctionNaming:
     active: true
     ignoreAnnotated:
@@ -69,13 +69,13 @@ complexity:
 
 exceptions:
   TooGenericExceptionCaught:
-    active: false
+    active: true
   SwallowedException:
     active: true
 
 coroutines:
   InjectDispatcher:
-    active: false
+    active: true
 
 potential-bugs:
   UnsafeCallOnNullableType:

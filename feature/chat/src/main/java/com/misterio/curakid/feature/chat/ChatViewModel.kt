@@ -278,7 +278,7 @@ class ChatViewModel @Inject constructor(
                         it + ChatMessage(
                             id = messageId,
                             childId = childId,
-                            aiText = e.message?.let { "$ERROR_PREFIX$it" } ?: ERROR_DEFAULT_MARKER,
+                            aiText = e.message?.let { message -> "$ERROR_PREFIX$message" } ?: ERROR_DEFAULT_MARKER,
                             userText = "",
                             isStreaming = false,
                             createdAt = now,

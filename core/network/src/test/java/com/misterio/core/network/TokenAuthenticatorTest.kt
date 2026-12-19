@@ -17,6 +17,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -168,7 +169,7 @@ class TokenAuthenticatorTest {
         every { tokenManager.currentToken } returns "old-token"
         every { tokenManager.currentRefreshToken } returns "refresh-token"
         
-        coEvery { authApi.refresh(any()) } throws Exception("Network error")
+        coEvery { authApi.refresh(any()) } throws IOException("Network error")
 
         val result = authenticator.authenticate(null, response)
 

@@ -36,7 +36,7 @@ fun UserCard(
     modifier: Modifier = Modifier
 ) {
     var isEditing by remember { mutableStateOf(false) }
-    var editedName by remember(user?.name) { mutableStateOf(user?.name ?: "") }
+    var editedName by remember(user?.name) { mutableStateOf(user?.name.orEmpty()) }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -75,7 +75,7 @@ fun UserCard(
                             )
                         }
                         Text(
-                            text = user?.email ?: "",
+                            text = user?.email.orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
                             color = CurakidTheme.colors.onSurfaceVariant
                         )
@@ -109,7 +109,7 @@ fun UserCard(
                         text = stringResource(R.string.cancel),
                         onClick = {
                             isEditing = false
-                            editedName = user?.name ?: ""
+                            editedName = user?.name.orEmpty()
                         },
                         modifier = Modifier.padding(end = 8.dp)
                     )

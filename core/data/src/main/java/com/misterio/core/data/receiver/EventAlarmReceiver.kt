@@ -30,7 +30,7 @@ class EventAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val title = intent.getStringExtra(EXTRA_EVENT_TITLE) ?: context.getString(R.string.event_default_title)
-        val description = intent.getStringExtra(EXTRA_EVENT_DESCRIPTION) ?: ""
+        val description = intent.getStringExtra(EXTRA_EVENT_DESCRIPTION).orEmpty()
         val eventId = intent.getStringExtra(EXTRA_EVENT_ID)
 
         val pendingResult = goAsync()

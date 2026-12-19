@@ -54,6 +54,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
  * Reschedules reminders for all future active events. Cancellation is propagated;
  * any other failure is logged and swallowed so the receiver never crashes the process.
  */
+@Suppress("TooGenericExceptionCaught") // Top-level BroadcastReceiver boundary must not crash the process.
 internal suspend fun rescheduleActiveFutureEvents(
     eventDao: EventDao,
     notificationScheduler: EventNotificationScheduler

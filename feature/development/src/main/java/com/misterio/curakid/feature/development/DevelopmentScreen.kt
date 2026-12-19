@@ -193,7 +193,7 @@ private fun DevelopmentContent(
                 AiReportCard(
                     title = stringResource(R.string.analysis_period_dev),
                     reportText = report?.reportText ?: stringResource(R.string.dev_analyzing_report),
-                    recommendations = report?.recommendations ?: "",
+                    recommendations = report?.recommendations.orEmpty(),
                     isLoading = isPolling
                 )
             }

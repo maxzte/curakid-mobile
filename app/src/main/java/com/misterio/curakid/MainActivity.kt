@@ -212,7 +212,7 @@ fun MainNavigation(
     }
 
     val context = LocalContext.current
-    val currentStack = navigationState.backStacks[navigationState.topLevelRoute] ?: emptyList()
+    val currentStack = navigationState.backStacks[navigationState.topLevelRoute].orEmpty()
     val currentEntry = currentStack.lastOrNull()
 
     // Secure sensitive screens (medical reports, chat, passcode, or authenticated flows with passcode enabled) against screen recording / recent task snapshots

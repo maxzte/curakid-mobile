@@ -22,6 +22,7 @@ annotation class MainDispatcher
 
 @Module
 @InstallIn(SingletonComponent::class)
+@Suppress("InjectDispatcher") // DI module that supplies injectable dispatchers.
 object DispatchersModule {
 
     @Provides

@@ -14,7 +14,7 @@ class ListConverter {
     }
 
     @TypeConverter
-    fun listToJson(value: List<String>?): String = json.encodeToString(value ?: emptyList())
+    fun listToJson(value: List<String>?): String = json.encodeToString(value.orEmpty())
 
     @TypeConverter
     fun jsonToList(value: String?): List<String> = if (value.isNullOrBlank()) emptyList() else runCatching {
@@ -22,7 +22,7 @@ class ListConverter {
     }.getOrDefault(emptyList())
 
     @TypeConverter
-    fun questionsToJson(value: List<Question>?): String = json.encodeToString(value ?: emptyList())
+    fun questionsToJson(value: List<Question>?): String = json.encodeToString(value.orEmpty())
 
     @TypeConverter
     fun jsonToQuestions(value: String?): List<Question> = if (value.isNullOrBlank()) emptyList() else runCatching {
@@ -30,7 +30,7 @@ class ListConverter {
     }.getOrDefault(emptyList())
 
     @TypeConverter
-    fun answersToJson(value: List<AssessmentAnswer>?): String = json.encodeToString(value ?: emptyList())
+    fun answersToJson(value: List<AssessmentAnswer>?): String = json.encodeToString(value.orEmpty())
 
     @TypeConverter
     fun jsonToAnswers(value: String?): List<AssessmentAnswer> = if (value.isNullOrBlank()) emptyList() else runCatching {

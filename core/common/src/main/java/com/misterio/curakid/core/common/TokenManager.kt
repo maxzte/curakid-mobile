@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
+import java.security.GeneralSecurityException
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -70,9 +72,17 @@ class TokenManager @Inject constructor(
                     val rt = prefs[refreshTokenKey]
                     val decryptedRt = try {
                         rt?.let { securityManager.decrypt(it) }
-                    } catch (e: Exception) {
+                    } catch (e: GeneralSecurityException) {
                         AppLogger.e(TAG, "Failed to decrypt refresh token. Clearing tokens.", e)
                         // If decryption fails (e.g. migration from plain text), clear tokens
+                        scope.launch { clearTokens() }
+                        null
+                    } catch (e: IllegalArgumentException) {
+                        AppLogger.e(TAG, "Failed to decrypt refresh token. Clearing tokens.", e)
+                        scope.launch { clearTokens() }
+                        null
+                    } catch (e: IOException) {
+                        AppLogger.e(TAG, "Failed to decrypt refresh token. Clearing tokens.", e)
                         scope.launch { clearTokens() }
                         null
                     }

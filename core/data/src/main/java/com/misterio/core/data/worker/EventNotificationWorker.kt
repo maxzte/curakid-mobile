@@ -30,7 +30,7 @@ class EventNotificationWorker @AssistedInject constructor(
         }
 
         val title = inputData.getString(KEY_EVENT_TITLE) ?: applicationContext.getString(R.string.event_default_title)
-        val description = inputData.getString(KEY_EVENT_DESCRIPTION) ?: ""
+        val description = inputData.getString(KEY_EVENT_DESCRIPTION).orEmpty()
         val eventId = inputData.getString(KEY_EVENT_ID)
 
         showNotification(title, description, eventId)
