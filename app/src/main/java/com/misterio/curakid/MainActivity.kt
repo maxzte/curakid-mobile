@@ -53,6 +53,8 @@ import com.misterio.curakid.core.common.PasscodeMode
 import com.misterio.curakid.feature.profile.AddChildScreen
 import com.misterio.curakid.feature.profile.PasscodeScreen
 import com.misterio.curakid.navigation.AuthNavHost
+import com.misterio.curakid.navigation.NavigationState
+import java.util.UUID
 import com.misterio.curakid.navigation.BottomSheetSceneStrategy
 import com.misterio.curakid.navigation.Navigator
 import com.misterio.curakid.navigation.calendarEntry
@@ -238,7 +240,7 @@ fun MainNavigation(
 
 @Composable
 private fun PendingDeepLinkEffects(
-    startDestination: NavKey?,
+    startDestination: Route?,
     pendingEventId: UUID?,
     pendingReportId: UUID?,
     navigator: Navigator,
@@ -266,7 +268,7 @@ private fun PendingDeepLinkEffects(
 
 @Composable
 private fun SecureWindowEffect(
-    startDestination: NavKey?,
+    startDestination: Route?,
     currentEntry: NavKey?,
     isPasscodeEnabled: Boolean
 ) {

@@ -176,7 +176,7 @@ object GrowthChartCalculator {
         child: Child,
         m: Measurement,
         isWfh: Boolean,
-        period: PeriodRange,
+        period: GrowthChartPeriod,
         xUnitScale: Double
     ): Double? {
         if (isWfh) return m.height?.takeIf { it > 0.0 }
@@ -187,7 +187,7 @@ object GrowthChartCalculator {
     private fun filterChartNorms(
         norms: List<ChartNormPoint>,
         isWfh: Boolean,
-        period: PeriodRange,
+        period: GrowthChartPeriod,
         xUnitScale: Double
     ): List<ChartNormPoint> {
         if (norms.isEmpty()) return emptyList()

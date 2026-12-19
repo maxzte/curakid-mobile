@@ -250,7 +250,7 @@ private fun yAxisLabelRes(chartType: GrowthChartType): Int = when (chartType) {
 }
 
 private fun resolveChartLineStyle(
-    seriesIndex: Int,
+    seriesIndex: Any,
     hasNormsDrawn: Boolean,
     styles: GrowthChartStyles
 ) = when {
