@@ -25,6 +25,8 @@ import java.io.File
 import java.security.InvalidKeyException
 import java.security.ProviderException
 import java.security.UnrecoverableKeyException
+import java.util.Base64.getDecoder
+import java.util.Base64.getEncoder
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
@@ -42,10 +44,10 @@ class SecurityManagerTest {
     fun setup() {
         mockkStatic(Base64::class)
         every { Base64.encodeToString(any(), any()) } answers {
-            java.util.Base64.getEncoder().encodeToString(it.invocation.args[0] as ByteArray)
+            getEncoder().encodeToString(it.invocation.args[0] as ByteArray)
         }
         every { Base64.decode(any<String>(), any()) } answers {
-            java.util.Base64.getDecoder().decode(it.invocation.args[0] as String)
+            getDecoder().decode(it.invocation.args[0] as String)
         }
 
         if (testFile.exists()) testFile.delete()
@@ -194,5 +196,20 @@ class SecurityManagerTest {
         providerFailureManager.savePasscode("1234")
 
         assertFalse(providerFailureManager.verifyPasscode("1234"))
+    }
+
+    @Test
+    fun `decrypt throws IllegalArgumentException when payload is shorter than GCM IV`() {
+        val realDecryptManager = object : SecurityManager(dataStore) {
+            override fun getOrCreateKey(): SecretKey = generateAes256Key()
+        }
+        val shortPayload = getEncoder().encodeToString(ByteArray(11))
+
+        try {
+            realDecryptManager.decrypt(shortPayload)
+            fail("Expected IllegalArgumentException to be thrown")
+        } catch (e: IllegalArgumentException) {
+            assertEquals("Invalid encrypted data", e.message)
+        }
     }
 }

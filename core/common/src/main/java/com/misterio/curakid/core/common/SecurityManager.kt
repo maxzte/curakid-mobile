@@ -6,7 +6,10 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.misterio.curakid.core.common.log.AppLogger
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +20,7 @@ import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.InvalidKeyException
 import java.security.KeyStore
+import java.security.MessageDigest
 import java.security.ProviderException
 import java.security.UnrecoverableKeyException
 import javax.crypto.Cipher
@@ -39,9 +43,9 @@ open class SecurityManager @Inject constructor(
     @param:Named("SecurityDataStore") private val dataStore: DataStore<Preferences>
 ) {
     private val passcodeKey = stringPreferencesKey("encrypted_passcode")
-    private val biometricsEnabledKey = androidx.datastore.preferences.core.booleanPreferencesKey("biometrics_enabled")
-    private val lockoutUntilKey = androidx.datastore.preferences.core.longPreferencesKey("passcode_lockout_until")
-    private val failedAttemptsKey = androidx.datastore.preferences.core.intPreferencesKey("passcode_failed_attempts")
+    private val biometricsEnabledKey = booleanPreferencesKey("biometrics_enabled")
+    private val lockoutUntilKey = longPreferencesKey("passcode_lockout_until")
+    private val failedAttemptsKey = intPreferencesKey("passcode_failed_attempts")
     private val alias = "passcode_key"
     private val transformation = "AES/GCM/NoPadding"
     private val provider = "AndroidKeyStore"
@@ -98,7 +102,7 @@ open class SecurityManager @Inject constructor(
         val storedEncrypted = dataStore.data.map { it[passcodeKey] }.first() ?: return false
         return try {
             val decrypted = decrypt(storedEncrypted)
-            java.security.MessageDigest.isEqual(
+            MessageDigest.isEqual(
                 decrypted.toByteArray(Charsets.UTF_8),
                 enteredPasscode.toByteArray(Charsets.UTF_8)
             )
@@ -154,7 +158,7 @@ open class SecurityManager @Inject constructor(
             Base64.decode(encryptedData, Base64.DEFAULT)
         }
 
-        if (combined.size < 12) throw IllegalArgumentException("Invalid encrypted data")
+        require(combined.size >= 12) { "Invalid encrypted data" }
 
         val iv = combined.sliceArray(0 until 12) // GCM IV is 12 bytes
         val encryptedBytes = combined.sliceArray(12 until combined.size)
