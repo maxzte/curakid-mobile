@@ -12,22 +12,22 @@ class SyncHomeDataUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(childId: UUID?, force: Boolean = false): Result<Unit> {
         val childrenResult = syncChildrenUseCase(force)
-        if (childId != null) {
-            return coroutineScope {
-                val eventsDeferred = async { syncEventsUseCase(childId) }
-                val reportsDeferred = async { syncChildAiReportsUseCase(childId) }
+        if (childrenResult.isFailure || childId == null) {
+            return childrenResult
+        }
 
-                val eventsResult = eventsDeferred.await()
-                val reportsResult = reportsDeferred.await()
+        return coroutineScope {
+            val eventsDeferred = async { syncEventsUseCase(childId) }
+            val reportsDeferred = async { syncChildAiReportsUseCase(childId) }
 
-                when {
-                    childrenResult.isFailure -> childrenResult
-                    eventsResult.isFailure -> eventsResult
-                    reportsResult.isFailure -> reportsResult
-                    else -> Result.success(Unit)
-                }
+            val eventsResult = eventsDeferred.await()
+            val reportsResult = reportsDeferred.await()
+
+            when {
+                eventsResult.isFailure -> eventsResult
+                reportsResult.isFailure -> reportsResult
+                else -> Result.success(Unit)
             }
         }
-        return childrenResult
     }
 }

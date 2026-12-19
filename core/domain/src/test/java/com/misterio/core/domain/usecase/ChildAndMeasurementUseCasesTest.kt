@@ -268,17 +268,20 @@ class ChildAndMeasurementUseCasesTest {
     }
 
     @Test
-    fun addMeasurement_onePositiveWithNonPositiveSibling_currentlyPassesValidationAndPropagatesFailure() = runTest {
+    fun addMeasurement_onePositiveWithNonPositiveSibling_returnsIllegalArgumentFailure() = runTest {
         val useCase = AddMeasurementUseCase(measurementRepository)
         val childId = UUID.randomUUID()
-        val error = IllegalStateException("Save failed")
-        coEvery { measurementRepository.addMeasurement(childId, 6.0, 0.0, -1.0) } returns Result.failure(error)
 
-        val result = useCase(childId, weight = 6.0, height = 0.0, headCirc = -1.0)
+        val zeroSibling = useCase(childId, weight = 7.5, height = 0.0, headCirc = null)
+        val negativeSibling = useCase(childId, weight = 7.5, height = null, headCirc = -2.0)
 
-        assertTrue(result.isFailure)
-        assertSame(error, result.exceptionOrNull())
-        coVerify(exactly = 1) { measurementRepository.addMeasurement(childId, 6.0, 0.0, -1.0) }
+        listOf(zeroSibling, negativeSibling).forEach { result ->
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is IllegalArgumentException)
+        }
+        coVerify(exactly = 0) {
+            measurementRepository.addMeasurement(any(), any(), any(), any())
+        }
     }
 
     // endregion

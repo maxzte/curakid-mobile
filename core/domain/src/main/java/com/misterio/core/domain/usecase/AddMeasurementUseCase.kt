@@ -13,11 +13,12 @@ class AddMeasurementUseCase @Inject constructor(
         height: Double?,
         headCirc: Double?,
     ): Result<Unit> {
-        val hasValidMeasurement = listOf(weight, height, headCirc)
-            .any { it != null && it > 0.0 }
-
-        if (!hasValidMeasurement) {
+        val provided = listOfNotNull(weight, height, headCirc)
+        if (provided.none { it > 0.0 }) {
             return Result.failure(IllegalArgumentException("At least one measurement must be greater than zero"))
+        }
+        if (provided.any { it <= 0.0 }) {
+            return Result.failure(IllegalArgumentException("Measurements must be greater than zero"))
         }
 
         return repository.addMeasurement(childId, weight, height, headCirc)

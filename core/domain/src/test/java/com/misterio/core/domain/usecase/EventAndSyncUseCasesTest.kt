@@ -175,15 +175,14 @@ class EventAndSyncUseCasesTest {
     fun scheduleVaccineEvents_delegatesToVaccineRepositorySyncAndPropagatesError() = runTest {
         val useCase = ScheduleVaccineEventsUseCase(vaccineRepository)
         val childId = UUID.randomUUID()
-        val birthDate = LocalDate.of(2025, 1, 10)
         val error = RuntimeException("Vaccine sync failed")
         coEvery { vaccineRepository.syncVaccines(childId) } returnsMany listOf(
             Result.success(Unit),
             Result.failure(error)
         )
 
-        assertTrue(useCase(childId, birthDate).isSuccess)
-        assertSame(error, useCase(childId, birthDate).exceptionOrNull())
+        assertTrue(useCase(childId).isSuccess)
+        assertSame(error, useCase(childId).exceptionOrNull())
         coVerify(exactly = 2) { vaccineRepository.syncVaccines(childId) }
     }
 
@@ -325,25 +324,21 @@ class EventAndSyncUseCasesTest {
     }
 
     @Test
-    fun syncHomeData_childrenFailsWithChildId_stillRunsChildSyncsAndReturnsChildrenError() = runTest {
+    fun syncHomeData_childrenFailsWithChildId_shortCircuitsAndReturnsChildrenError() = runTest {
         val syncChildren: SyncChildrenUseCase = mockk()
         val syncEvents: SyncEventsUseCase = mockk()
         val syncReports: SyncChildAiReportsUseCase = mockk()
         val useCase = SyncHomeDataUseCase(syncChildren, syncEvents, syncReports)
         val childId = UUID.randomUUID()
         val childrenError = RuntimeException("Children failed")
-        val eventsError = RuntimeException("Events failed")
-        val reportsError = RuntimeException("Reports failed")
         coEvery { syncChildren(false) } returns Result.failure(childrenError)
-        coEvery { syncEvents(childId) } returns Result.failure(eventsError)
-        coEvery { syncReports(childId) } returns Result.failure(reportsError)
 
         val result = useCase(childId = childId)
 
         assertSame(childrenError, result.exceptionOrNull())
         coVerify(exactly = 1) { syncChildren(false) }
-        coVerify(exactly = 1) { syncEvents(childId) }
-        coVerify(exactly = 1) { syncReports(childId) }
+        coVerify(exactly = 0) { syncEvents(any()) }
+        coVerify(exactly = 0) { syncReports(any()) }
     }
 
     @Test

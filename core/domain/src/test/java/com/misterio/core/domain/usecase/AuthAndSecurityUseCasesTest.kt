@@ -109,7 +109,13 @@ class AuthAndSecurityUseCasesTest {
             "user@domain.c",
             "user name@domain.com",
             "@domain.com",
-            "user@.com"
+            "user@.com",
+            "user@..com",
+            ".user@example.com",
+            "user.@example.com",
+            "user@.example.com",
+            "user@example.com.",
+            "user..name@example.com"
         )
 
         invalidEmails.forEach { email ->
