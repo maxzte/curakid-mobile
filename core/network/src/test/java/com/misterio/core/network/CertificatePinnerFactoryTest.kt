@@ -8,9 +8,10 @@ import org.junit.Test
 class CertificatePinnerFactoryTest {
 
     @Test
-    fun `blank or whitespace pinsCsv returns null`() {
+    fun `blank whitespace or comma-only pinsCsv returns null`() {
         assertNull(CertificatePinnerFactory.create("https://api.curakid.com/", ""))
         assertNull(CertificatePinnerFactory.create("https://api.curakid.com/", "   \t\n  "))
+        assertNull(CertificatePinnerFactory.create("https://api.curakid.com/", " , , "))
     }
 
     @Test
@@ -46,18 +47,43 @@ class CertificatePinnerFactoryTest {
     }
 
     @Test
-    fun `malformed pins without sha256 or sha1 prefix are ignored`() {
-        assertNull(
-            CertificatePinnerFactory.create(
-                "https://api.curakid.com/",
-                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-            )
+    fun `single valid sha1 pin builds CertificatePinner for baseUrl host`() {
+        val pin = "sha1/AAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        val pinner = CertificatePinnerFactory.create("https://api.curakid.com:8443/v1/", pin)
+
+        assertNotNull(pinner)
+        assertEquals(1, pinner!!.findMatchingPins("api.curakid.com").size)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `unrecognized prefix sha257 throws IllegalArgumentException`() {
+        CertificatePinnerFactory.create(
+            "https://api.curakid.com/",
+            "sha257/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
         )
-        assertNull(
-            CertificatePinnerFactory.create(
-                "https://api.curakid.com/",
-                "sha256/,sha1/"
-            )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `unrecognized prefix pin-sha256 throws IllegalArgumentException`() {
+        CertificatePinnerFactory.create(
+            "https://api.curakid.com/",
+            "pin-sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `pin missing prefix throws IllegalArgumentException`() {
+        CertificatePinnerFactory.create(
+            "https://api.curakid.com/",
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `empty hash after prefix throws IllegalArgumentException`() {
+        CertificatePinnerFactory.create(
+            "https://api.curakid.com/",
+            "sha256/,sha1/"
         )
     }
 }

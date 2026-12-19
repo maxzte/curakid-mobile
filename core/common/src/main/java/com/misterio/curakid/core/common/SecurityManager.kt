@@ -45,6 +45,7 @@ open class SecurityManager @Inject constructor(
     private val alias = "passcode_key"
     private val transformation = "AES/GCM/NoPadding"
     private val provider = "AndroidKeyStore"
+    private val keyLock = Any()
 
     val isPasscodeEnabled: Flow<Boolean> = dataStore.data.map {
         !it[passcodeKey].isNullOrEmpty()
@@ -116,8 +117,8 @@ open class SecurityManager @Inject constructor(
         }
     }
 
-    open fun encrypt(data: String): String {
-        return try {
+    open fun encrypt(data: String): String = synchronized(keyLock) {
+        try {
             encryptOnce(data)
         } catch (e: UnrecoverableKeyException) {
             recoverAndRetryEncrypt(data, e)
@@ -160,16 +161,16 @@ open class SecurityManager @Inject constructor(
 
         val cipher = Cipher.getInstance(transformation)
         val spec = GCMParameterSpec(128, iv)
-        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), spec)
+        cipher.init(Cipher.DECRYPT_MODE, synchronized(keyLock) { getOrCreateKey() }, spec)
 
         return String(cipher.doFinal(encryptedBytes))
     }
 
-    protected open fun getOrCreateKey(): SecretKey {
+    protected open fun getOrCreateKey(): SecretKey = synchronized(keyLock) {
         val keyStore = KeyStore.getInstance(provider)
         keyStore.load(null)
 
-        keyStore.getKey(alias, null)?.let { return it as SecretKey }
+        keyStore.getKey(alias, null)?.let { return@synchronized it as SecretKey }
 
         val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, provider)
         val spec = KeyGenParameterSpec.Builder(
@@ -182,10 +183,10 @@ open class SecurityManager @Inject constructor(
             .build()
 
         keyGenerator.init(spec)
-        return keyGenerator.generateKey()
+        keyGenerator.generateKey()
     }
 
-    protected open fun deleteKey() {
+    protected open fun deleteKey() = synchronized(keyLock) {
         val keyStore = KeyStore.getInstance(provider)
         keyStore.load(null)
         if (keyStore.containsAlias(alias)) {

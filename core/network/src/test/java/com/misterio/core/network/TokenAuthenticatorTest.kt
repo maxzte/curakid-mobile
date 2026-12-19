@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import java.io.IOException
+import java.security.ProviderException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -170,6 +171,35 @@ class TokenAuthenticatorTest {
         every { tokenManager.currentRefreshToken } returns "refresh-token"
         
         coEvery { authApi.refresh(any()) } throws IOException("Network error")
+
+        val result = authenticator.authenticate(null, response)
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `authenticate returns null when tokenManager save throws ProviderException`() = runTest(testDispatcher) {
+        val request = Request.Builder()
+            .url("http://test.com")
+            .header("Authorization", "Bearer old-token")
+            .build()
+        val response = Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(401)
+            .message("Unauthorized")
+            .build()
+
+        every { tokenManager.currentToken } returns "old-token"
+        every { tokenManager.currentRefreshToken } returns "refresh-token"
+        coEvery { authApi.refresh(any()) } returns RetrofitResponse.success(
+            AuthResponse(
+                accessToken = "new-token",
+                refreshToken = "new-refresh",
+                onboardingCompleted = true,
+            )
+        )
+        coEvery { tokenManager.save(any(), any()) } throws ProviderException("Keystore unavailable")
 
         val result = authenticator.authenticate(null, response)
 

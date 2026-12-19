@@ -19,14 +19,14 @@ android {
     }
 
     buildTypes {
-        val certPins = providers.gradleProperty("API_CERT_PINS").getOrElse("")
         debug {
             val debugBaseUrl = providers.gradleProperty("API_BASE_URL")
                 .getOrElse("https://theressa-unspellable-unprotrusively.ngrok-free.dev/")
             buildConfigField("String", "BASE_URL", "\"$debugBaseUrl\"")
-            buildConfigField("String", "API_CERT_PINS", "\"$certPins\"")
+            buildConfigField("String", "API_CERT_PINS", "\"\"")
         }
         release {
+            val certPins = providers.gradleProperty("API_CERT_PINS").getOrElse("")
             val releaseBaseUrl = providers.gradleProperty("API_BASE_URL")
                 .getOrElse("https://api.curakid.com/")
             buildConfigField("String", "BASE_URL", "\"$releaseBaseUrl\"")
