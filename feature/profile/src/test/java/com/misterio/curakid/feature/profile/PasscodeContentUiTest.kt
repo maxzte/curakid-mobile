@@ -6,10 +6,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.misterio.core.ui.theme.CurakidTheme
 import com.misterio.curakid.core.common.PasscodeMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -134,7 +136,7 @@ class PasscodeContentUiTest {
 
         composeTestRule.onNodeWithText(app.getString(R.string.passcode_reset_title))
             .assertIsDisplayed()
-        assertEquals(false, forgotConfirmed)
+        assertFalse(forgotConfirmed)
 
         composeTestRule.onNodeWithText(app.getString(R.string.passcode_reset_confirm))
             .performClick()
@@ -163,5 +165,29 @@ class PasscodeContentUiTest {
             .assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription(app.getString(R.string.content_desc_biometric_unlock))
             .assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h470dp-mdpi")
+    fun `compact viewport allows scrolling to forgot passcode link`() {
+        composeTestRule.setContent {
+            CurakidTheme(dynamicColor = false) {
+                PasscodeContent(
+                    mode = PasscodeMode.UNLOCK,
+                    passcodeLength = 0,
+                    isConfirming = false,
+                    errorMessage = null,
+                    isBiometricAvailable = true,
+                    onDigitClick = {},
+                    onDeleteClick = {},
+                    onBiometricClick = {},
+                    onForgotPasscode = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(app.getString(R.string.passcode_forgot))
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 }

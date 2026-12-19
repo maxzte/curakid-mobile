@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,6 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.misterio.core.domain.UiState
 import com.misterio.core.ui.theme.CurakidTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -122,5 +124,35 @@ class LoginContentUiTest {
             .performScrollTo()
             .performClick()
         assertTrue(signUpClicked)
+    }
+
+    @Test
+    fun `loading state disables submit button and suppresses onLogin`() {
+        var loginCalled = false
+
+        composeTestRule.setContent {
+            CurakidTheme(dynamicColor = false) {
+                LoginContent(
+                    uiState = UiState.Loading,
+                    onLogin = { _, _ -> loginCalled = true },
+                    onOAuthLogin = {},
+                    onNavigateToSignUp = {},
+                    onNavigateToForgotPassword = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(app.getString(R.string.email_label))
+            .performScrollTo()
+            .performTextInput("parent@example.com")
+        composeTestRule.onNodeWithText(app.getString(R.string.password_label))
+            .performScrollTo()
+            .performTextInput("secret123")
+        composeTestRule.waitForIdle()
+
+        // While loading, CuraKidButton replaces its label with a spinner and disables clicks.
+        composeTestRule.onNodeWithText(app.getString(R.string.login_button)).assertDoesNotExist()
+        composeTestRule.onNode(isNotEnabled()).assertExists()
+        assertFalse(loginCalled)
     }
 }
