@@ -29,73 +29,13 @@ class EventAlarmReceiver : BroadcastReceiver() {
     lateinit var ioDispatcher: CoroutineDispatcher
 
     override fun onReceive(context: Context, intent: Intent) {
-        val title = intent.getStringExtra(EXTRA_EVENT_TITLE) ?: context.getString(R.string.event_default_title)
-        val description = intent.getStringExtra(EXTRA_EVENT_DESCRIPTION).orEmpty()
-        val eventId = intent.getStringExtra(EXTRA_EVENT_ID)
-
         val pendingResult = goAsync()
         CoroutineScope(ioDispatcher).launch {
             try {
-                val isEnabled = settingsManager.isNotificationsEnabled.first()
-                if (isEnabled) {
-                    showNotification(context, title, description, eventId)
-                }
+                processEventAlarm(context, intent, settingsManager)
             } finally {
                 pendingResult.finish()
             }
-        }
-    }
-
-    private fun showNotification(context: Context, title: String, message: String, eventId: String?) {
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            context.getString(R.string.event_reminder_channel_name),
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = context.getString(R.string.event_reminder_channel_description)
-            enableVibration(true)
-            enableLights(true)
-        }
-        notificationManager.createNotificationChannel(channel)
-
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-            putExtra(EXTRA_EVENT_ID, eventId)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            eventId.hashCode(),
-            launchIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val smallIcon = context.applicationInfo.icon.takeIf { it != 0 }
-            ?: android.R.drawable.ic_dialog_info
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setContentTitle(title)
-            .setContentText(message)
-            .setSmallIcon(smallIcon)
-            .setColor(0xFF90CAF9.toInt())
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
-
-        try {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                androidx.core.content.ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.POST_NOTIFICATIONS
-                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                notificationManager.notify(eventId?.hashCode() ?: System.currentTimeMillis().toInt(), notification)
-            }
-        } catch (_: SecurityException) {
         }
     }
 
@@ -104,5 +44,79 @@ class EventAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_EVENT_ID = "extra_event_id"
         const val EXTRA_EVENT_TITLE = "extra_event_title"
         const val EXTRA_EVENT_DESCRIPTION = "extra_event_description"
+    }
+}
+
+internal suspend fun processEventAlarm(
+    context: Context,
+    intent: Intent,
+    settingsManager: SettingsManager
+) {
+    val title = intent.getStringExtra(EventAlarmReceiver.EXTRA_EVENT_TITLE)
+        ?: context.getString(R.string.event_default_title)
+    val description = intent.getStringExtra(EventAlarmReceiver.EXTRA_EVENT_DESCRIPTION).orEmpty()
+    val eventId = intent.getStringExtra(EventAlarmReceiver.EXTRA_EVENT_ID)
+
+    val isEnabled = settingsManager.isNotificationsEnabled.first()
+    if (isEnabled) {
+        showEventAlarmNotification(context, title, description, eventId)
+    }
+}
+
+private fun showEventAlarmNotification(
+    context: Context,
+    title: String,
+    message: String,
+    eventId: String?
+) {
+    val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+    val channel = NotificationChannel(
+        EventAlarmReceiver.CHANNEL_ID,
+        context.getString(R.string.event_reminder_channel_name),
+        NotificationManager.IMPORTANCE_HIGH
+    ).apply {
+        description = context.getString(R.string.event_reminder_channel_description)
+        enableVibration(true)
+        enableLights(true)
+    }
+    notificationManager.createNotificationChannel(channel)
+
+    val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+        putExtra(EventAlarmReceiver.EXTRA_EVENT_ID, eventId)
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+
+    val pendingIntent = PendingIntent.getActivity(
+        context,
+        eventId.hashCode(),
+        launchIntent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    val smallIcon = context.applicationInfo.icon.takeIf { it != 0 }
+        ?: android.R.drawable.ic_dialog_info
+
+    val notification = NotificationCompat.Builder(context, EventAlarmReceiver.CHANNEL_ID)
+        .setContentTitle(title)
+        .setContentText(message)
+        .setSmallIcon(smallIcon)
+        .setColor(0xFF90CAF9.toInt())
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_ALARM)
+        .setAutoCancel(true)
+        .setContentIntent(pendingIntent)
+        .build()
+
+    try {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationManager.notify(eventId?.hashCode() ?: System.currentTimeMillis().toInt(), notification)
+        }
+    } catch (_: SecurityException) {
     }
 }

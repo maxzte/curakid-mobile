@@ -33,9 +33,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
     lateinit var ioDispatcher: CoroutineDispatcher
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
-            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
-        ) {
+        if (!shouldRescheduleForAction(intent.action)) {
             return
         }
 
@@ -49,6 +47,9 @@ class BootCompletedReceiver : BroadcastReceiver() {
         }
     }
 }
+
+internal fun shouldRescheduleForAction(action: String?): Boolean =
+    action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED
 
 /**
  * Reschedules reminders for all future active events. Cancellation is propagated;
