@@ -160,4 +160,166 @@ class EventRepositoryImplTest {
         coVerify { eventApi.updateEvent(childId, vaccineEvent.id, any()) }
         coVerify { eventDao.markAsSynced(vaccineEvent.id) }
     }
+
+    @Test
+    fun `addEvent saves unsynced locally, schedules sync and notification`() = runTest {
+        val domainEvent = com.misterio.core.domain.model.Event.General(
+            id = UUID.randomUUID(),
+            title = "Pediatrician",
+            type = EventType.DOCTOR,
+            date = LocalDateTime.of(2026, 12, 22, 11, 0),
+            description = "Annual check",
+            status = EventStatus.PLANNED,
+            isSynced = true
+        )
+
+        val result = repository.addEvent(childId, domainEvent)
+
+        assertTrue(result.isSuccess)
+        coVerify { eventDao.insertEvent(match { it.id == domainEvent.id && !it.isSynced }) }
+        coVerify { syncManager.scheduleSync() }
+        coVerify { notificationScheduler.schedule(listOf(domainEvent)) }
+    }
+
+    @Test
+    fun `addEvents inserts batch and schedules sync and notifications`() = runTest {
+        val e1 = com.misterio.core.domain.model.Event.General(
+            id = UUID.randomUUID(),
+            title = "E1",
+            type = EventType.DOCTOR,
+            date = LocalDateTime.of(2026, 12, 22, 9, 0),
+            description = null,
+            status = EventStatus.PLANNED,
+            isSynced = true
+        )
+
+        val result = repository.addEvents(childId, listOf(e1))
+
+        assertTrue(result.isSuccess)
+        coVerify { eventDao.insertEvents(match { it.size == 1 && !it[0].isSynced }) }
+        coVerify { syncManager.scheduleSync() }
+        coVerify { notificationScheduler.schedule(listOf(e1)) }
+    }
+
+    @Test
+    fun `updateEvent saves unsynced and reschedules notification`() = runTest {
+        val domainEvent = com.misterio.core.domain.model.Event.General(
+            id = UUID.randomUUID(),
+            title = "Updated",
+            type = EventType.DOCTOR,
+            date = LocalDateTime.of(2026, 12, 23, 14, 0),
+            description = null,
+            status = EventStatus.PLANNED,
+            isSynced = true
+        )
+
+        val result = repository.updateEvent(childId, domainEvent)
+
+        assertTrue(result.isSuccess)
+        coVerify { eventDao.insertEvent(match { it.id == domainEvent.id && !it.isSynced }) }
+        coVerify { syncManager.scheduleSync() }
+        coVerify { notificationScheduler.cancel(domainEvent.id) }
+        coVerify { notificationScheduler.schedule(listOf(domainEvent)) }
+    }
+
+    @Test
+    fun `deleteEvent returns success when event is missing locally`() = runTest {
+        val eventId = UUID.randomUUID()
+        coEvery { eventDao.getEventById(eventId) } returns kotlinx.coroutines.flow.flowOf(null)
+
+        val result = repository.deleteEvent(eventId)
+
+        assertTrue(result.isSuccess)
+        coVerify(exactly = 0) { notificationScheduler.cancel(any()) }
+    }
+
+    @Test
+    fun `deleteEvent hard deletes unsynced event without calling API`() = runTest {
+        val unsynced = sampleEvent(isSynced = false)
+        coEvery { eventDao.getEventById(unsynced.id) } returns kotlinx.coroutines.flow.flowOf(unsynced)
+
+        val result = repository.deleteEvent(unsynced.id)
+
+        assertTrue(result.isSuccess)
+        coVerify { notificationScheduler.cancel(unsynced.id) }
+        coVerify { eventDao.hardDeleteEvent(unsynced.id) }
+        coVerify(exactly = 0) { eventApi.deleteEvent(any(), any()) }
+    }
+
+    @Test
+    fun `deleteEvent soft deletes synced event and hard deletes on API success`() = runTest {
+        val synced = sampleEvent(isSynced = true)
+        coEvery { eventDao.getEventById(synced.id) } returns kotlinx.coroutines.flow.flowOf(synced)
+        coEvery { eventApi.deleteEvent(childId, synced.id) } returns Response.success(204, null as Unit?)
+
+        val result = repository.deleteEvent(synced.id)
+
+        assertTrue(result.isSuccess)
+        coVerify { eventDao.softDeleteEvent(synced.id) }
+        coVerify { syncManager.scheduleSync() }
+        coVerify { eventDao.hardDeleteEvent(synced.id) }
+    }
+
+    @Test
+    fun `deleteEvent returns success on network error after soft deleting synced event`() = runTest {
+        val synced = sampleEvent(isSynced = true)
+        coEvery { eventDao.getEventById(synced.id) } returns kotlinx.coroutines.flow.flowOf(synced)
+        coEvery { eventApi.deleteEvent(childId, synced.id) } throws UnknownHostException("offline")
+
+        val result = repository.deleteEvent(synced.id)
+
+        assertTrue(result.isSuccess)
+        coVerify { eventDao.softDeleteEvent(synced.id) }
+        coVerify(exactly = 0) { eventDao.hardDeleteEvent(any()) }
+    }
+
+    @Test
+    fun `syncEvents merges remote events, cancels deleted notifications, and schedules unsynced sync`() = runTest {
+        val remoteId = UUID.randomUUID()
+        val deletedId = UUID.randomUUID()
+        val page = com.misterio.core.network.dto.PagedResponse(
+            content = listOf(
+                com.misterio.core.network.dto.EventResponse(
+                    id = remoteId,
+                    childId = childId,
+                    type = EventType.DOCTOR,
+                    date = "2026-12-25T10:00:00",
+                    status = EventStatus.PLANNED,
+                    title = "Visit",
+                    location = null,
+                    description = null
+                )
+            ),
+            pageNumber = 0,
+            pageSize = 20,
+            totalElements = 1L,
+            totalPages = 1,
+            last = true
+        )
+        coEvery { eventApi.getEvents(childId) } returns Response.success(page)
+        coEvery { eventApi.getVaccineEventsFor(childId) } returns Response.success(emptyList())
+        coEvery { eventDao.getDeletedEventIds(childId, listOf(remoteId)) } returns listOf(deletedId)
+        coEvery { eventDao.getUnsyncedEvents(childId) } returns listOf(sampleEvent(isSynced = false))
+
+        val result = repository.syncEvents(childId)
+
+        assertTrue(result.isSuccess)
+        coVerify { notificationScheduler.cancel(deletedId) }
+        coVerify { eventDao.syncWithServer(childId, match { it.size == 1 && it[0].id == remoteId }) }
+        coVerify {
+            notificationScheduler.schedule(match<List<com.misterio.core.domain.model.Event>> { it.size == 1 && it[0].id == remoteId })
+        }
+        coVerify { syncManager.scheduleSync() }
+    }
+
+    @Test
+    fun `syncEvents fails when either endpoint fails`() = runTest {
+        coEvery { eventApi.getEvents(childId) } throws UnknownHostException("offline")
+        coEvery { eventApi.getVaccineEventsFor(childId) } returns Response.success(emptyList())
+
+        val result = repository.syncEvents(childId)
+
+        assertTrue(result.isFailure)
+        coVerify(exactly = 0) { eventDao.syncWithServer(any(), any()) }
+    }
 }
