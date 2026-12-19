@@ -68,7 +68,7 @@ subprojects {
     tasks.withType<Test> {
         configure<JacocoTaskExtension> {
             isEnabled = true
-            isIncludeNoLocationClasses = false
+            isIncludeNoLocationClasses = true
             excludes = listOf(
                 "jdk.internal.*",
                 "jdk.proxy*",
@@ -151,7 +151,7 @@ tasks.register<JacocoCoverageVerification>("jacocoRootVerification") {
             limit {
                 counter = "INSTRUCTION"
                 value = "COVEREDRATIO"
-                minimum = "0.21".toBigDecimal()
+                minimum = "0.32".toBigDecimal()
             }
         }
     }
