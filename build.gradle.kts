@@ -65,6 +65,19 @@ subprojects {
         }
     }
 
+    plugins.withId("org.jetbrains.kotlin.plugin.compose") {
+        configure<org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension> {
+            stabilityConfigurationFiles.add(
+                rootProject.layout.projectDirectory.file("config/compose/compose_compiler_config.conf")
+            )
+            if (rootProject.findProperty("composeCompilerReports") == "true") {
+                val reportsDir = layout.buildDirectory.dir("compose_compiler")
+                reportsDestination.set(reportsDir)
+                metricsDestination.set(reportsDir)
+            }
+        }
+    }
+
     tasks.withType<Test> {
         configure<JacocoTaskExtension> {
             isEnabled = true
