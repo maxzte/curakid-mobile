@@ -84,7 +84,8 @@ subprojects {
 val jacocoFileFilter = listOf(
     "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*",
     "**/*Test*.*", "android/**/*.*", "**/*Hilt*.*", "**/Hilt_*.*",
-    "**/*_Factory.*", "**/*_MembersInjector.*", "**/*_HiltModules*.*",
+    "**/*_Factory.*", "**/*_Factory$*.*", "**/*_MembersInjector.*", "**/*_HiltModules*.*",
+    "**/*_GeneratedInjector.*", "**/*_ComponentTreeDeps.*",
     "**/*Module_*Factory.*", "**/*_Provide*Factory.*",
     "**/*_Impl.*", "**/*_Impl$*.*",
     "**/hilt_aggregated_deps/**", "**/dagger/hilt/**", "**/Dagger*.*"
@@ -92,10 +93,16 @@ val jacocoFileFilter = listOf(
 
 fun Project.jacocoDebugClasses(leafProjects: List<Project>) = leafProjects.map { subproject ->
     val buildDir = subproject.layout.buildDirectory
-    fileTree(buildDir.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) { exclude(jacocoFileFilter) } +
-        fileTree(buildDir.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes")) { exclude(jacocoFileFilter) } +
-        fileTree(buildDir.dir("classes/kotlin/main")) { exclude(jacocoFileFilter) } +
-        fileTree(buildDir.dir("classes/java/main")) { exclude(jacocoFileFilter) }
+    if (subproject.plugins.hasPlugin("com.google.dagger.hilt.android")) {
+        fileTree(buildDir.dir("intermediates/classes/debug/transformDebugClassesWithAsm/dirs")) {
+            exclude(jacocoFileFilter)
+        }
+    } else {
+        fileTree(buildDir.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) { exclude(jacocoFileFilter) } +
+            fileTree(buildDir.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes")) { exclude(jacocoFileFilter) } +
+            fileTree(buildDir.dir("classes/kotlin/main")) { exclude(jacocoFileFilter) } +
+            fileTree(buildDir.dir("classes/java/main")) { exclude(jacocoFileFilter) }
+    }
 }
 
 fun Project.jacocoMainSources(leafProjects: List<Project>) = leafProjects.flatMap { subproject ->
@@ -109,7 +116,7 @@ fun Project.jacocoExecutionData(leafProjects: List<Project>) = leafProjects.flat
     val buildDir = subproject.layout.buildDirectory
     listOf(
         fileTree(buildDir.dir("jacoco")) {
-            include("testDebugUnitTest.exec", "test.exec")
+            include("test.exec")
         },
         fileTree(buildDir.dir("outputs/unit_test_code_coverage")) {
             include("debugUnitTest/testDebugUnitTest.exec", "debug/testDebugUnitTest.exec")
@@ -133,7 +140,7 @@ tasks.register<JacocoReport>("jacocoRootReport") {
     }
 
     sourceDirectories.setFrom(files(jacocoMainSources(leafProjects)))
-    classDirectories.setFrom(files(jacocoDebugClasses(leafProjects)))
+    classDirectories.setFrom(provider { jacocoDebugClasses(leafProjects) })
     executionData.setFrom(files(jacocoExecutionData(leafProjects)))
 }
 
@@ -143,7 +150,7 @@ tasks.register<JacocoCoverageVerification>("jacocoRootVerification") {
     dependsOn("jacocoRootReport")
 
     sourceDirectories.setFrom(files(jacocoMainSources(leafProjects)))
-    classDirectories.setFrom(files(jacocoDebugClasses(leafProjects)))
+    classDirectories.setFrom(provider { jacocoDebugClasses(leafProjects) })
     executionData.setFrom(files(jacocoExecutionData(leafProjects)))
 
     violationRules {
