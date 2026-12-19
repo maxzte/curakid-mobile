@@ -111,7 +111,7 @@ class NavigationState(
      *
      * @return the current top level routes that are in use.
      */
-    private fun getTopLevelRoutesInUse(): List<NavKey> =
+    internal fun getTopLevelRoutesInUse(): List<NavKey> =
         if (topLevelRoute == startRoute) {
             listOf(startRoute)
         } else {
