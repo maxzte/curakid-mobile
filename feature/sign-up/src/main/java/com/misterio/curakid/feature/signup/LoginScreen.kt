@@ -68,7 +68,7 @@ fun LoginContent(
     val passwordFocus = remember { FocusRequester() }
 
     fun submit() {
-        if (isFormValid) {
+        if (isFormValid && uiState !is UiState.Loading) {
             onLogin(email, password)
         }
     }

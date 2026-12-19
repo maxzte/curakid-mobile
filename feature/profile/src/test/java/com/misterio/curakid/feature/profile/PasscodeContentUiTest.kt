@@ -190,4 +190,33 @@ class PasscodeContentUiTest {
             .performScrollTo()
             .assertIsDisplayed()
     }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h470dp-mdpi")
+    fun `compact viewport keeps back button visible and clickable after scrolling in setup mode`() {
+        var backClicked = false
+
+        composeTestRule.setContent {
+            CurakidTheme(dynamicColor = false) {
+                PasscodeContent(
+                    mode = PasscodeMode.SETUP,
+                    passcodeLength = 0,
+                    isConfirming = false,
+                    errorMessage = null,
+                    isBiometricAvailable = false,
+                    onDigitClick = {},
+                    onDeleteClick = {},
+                    onBiometricClick = {},
+                    onForgotPasscode = {},
+                    onBack = { backClicked = true },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("0").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(app.getString(R.string.back))
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(backClicked)
+    }
 }

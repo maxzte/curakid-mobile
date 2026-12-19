@@ -4,10 +4,12 @@ import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -150,9 +152,14 @@ class LoginContentUiTest {
             .performTextInput("secret123")
         composeTestRule.waitForIdle()
 
-        // While loading, CuraKidButton replaces its label with a spinner and disables clicks.
+        // While loading, CuraKidButton replaces its label with a spinner, disables clicks,
+        // and IME Done must also be suppressed.
         composeTestRule.onNodeWithText(app.getString(R.string.login_button)).assertDoesNotExist()
-        composeTestRule.onNode(isNotEnabled()).assertExists()
+        composeTestRule.onNode(hasClickAction() and isNotEnabled()).assertExists()
+        composeTestRule.onNodeWithText(app.getString(R.string.password_label))
+            .performScrollTo()
+            .performImeAction()
+        composeTestRule.waitForIdle()
         assertFalse(loginCalled)
     }
 }
