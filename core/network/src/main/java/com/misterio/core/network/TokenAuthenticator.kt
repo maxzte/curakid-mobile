@@ -19,6 +19,7 @@ import okhttp3.Route
 import retrofit2.HttpException
 import java.io.IOException
 import java.security.GeneralSecurityException
+import java.security.ProviderException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -123,6 +124,9 @@ class TokenAuthenticator internal constructor(
             AppLogger.e(TAG, "authenticate: Refresh job failed", e)
             null
         } catch (e: GeneralSecurityException) {
+            AppLogger.e(TAG, "authenticate: Refresh job failed", e)
+            null
+        } catch (e: ProviderException) {
             AppLogger.e(TAG, "authenticate: Refresh job failed", e)
             null
         }

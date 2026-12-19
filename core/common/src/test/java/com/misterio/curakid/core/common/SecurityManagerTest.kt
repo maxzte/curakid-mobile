@@ -23,6 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.security.InvalidKeyException
+import java.security.ProviderException
 import java.security.UnrecoverableKeyException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -180,5 +181,18 @@ class SecurityManagerTest {
 
         assertEquals(1, deleteKeyCalls)
         assertEquals(2, getKeyCalls)
+    }
+
+    @Test
+    fun `verifyPasscode returns false when decrypt throws ProviderException`() = runTest(testDispatcher) {
+        val providerFailureManager = object : SecurityManager(dataStore) {
+            override fun encrypt(data: String): String = data
+            override fun decrypt(encryptedData: String): String {
+                throw ProviderException("Keystore error")
+            }
+        }
+        providerFailureManager.savePasscode("1234")
+
+        assertFalse(providerFailureManager.verifyPasscode("1234"))
     }
 }

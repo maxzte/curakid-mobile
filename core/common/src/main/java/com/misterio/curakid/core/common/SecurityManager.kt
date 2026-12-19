@@ -17,6 +17,7 @@ import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.InvalidKeyException
 import java.security.KeyStore
+import java.security.ProviderException
 import java.security.UnrecoverableKeyException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -101,6 +102,9 @@ open class SecurityManager @Inject constructor(
                 enteredPasscode.toByteArray(Charsets.UTF_8)
             )
         } catch (e: GeneralSecurityException) {
+            AppLogger.w("SecurityManager", "Passcode verification failed", e)
+            false
+        } catch (e: ProviderException) {
             AppLogger.w("SecurityManager", "Passcode verification failed", e)
             false
         } catch (e: IllegalArgumentException) {
