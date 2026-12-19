@@ -1,7 +1,10 @@
 package com.misterio.core.domain.model
 
+import kotlinx.serialization.Serializable
+
 enum class ChartType { WFA, HFA, BMI, HCFA, WFH, WFL }
 
+@Serializable
 data class ChartNormPoint(
     val x: Double, // age in days OR height in cm (for WFH)
     val p01: Double,
