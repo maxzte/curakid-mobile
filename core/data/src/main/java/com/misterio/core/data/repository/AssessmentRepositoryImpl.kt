@@ -176,7 +176,7 @@ class AssessmentRepositoryImpl @Inject constructor(
                 syncManager.scheduleSync()
             }
             .map { it.toDomain() }
-            .recover {
+            .recoverCatching {
                 tempAssessment ?: throw it
             }
     }

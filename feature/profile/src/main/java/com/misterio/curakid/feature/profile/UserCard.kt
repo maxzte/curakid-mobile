@@ -111,7 +111,7 @@ fun UserCard(
                             isEditing = false
                             editedName = user?.name.orEmpty()
                         },
-                        modifier = Modifier.padding(end = 8.dp)
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
                     CuraKidButton(
                         text = stringResource(R.string.save),
@@ -120,7 +120,8 @@ fun UserCard(
                                 onUpdateName(editedName)
                                 isEditing = false
                             }
-                        }
+                        },
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
