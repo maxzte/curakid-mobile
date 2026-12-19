@@ -159,11 +159,12 @@ open class SecurityManager @Inject constructor(
         val iv = combined.sliceArray(0 until 12) // GCM IV is 12 bytes
         val encryptedBytes = combined.sliceArray(12 until combined.size)
 
-        val cipher = Cipher.getInstance(transformation)
-        val spec = GCMParameterSpec(128, iv)
-        cipher.init(Cipher.DECRYPT_MODE, synchronized(keyLock) { getOrCreateKey() }, spec)
-
-        return String(cipher.doFinal(encryptedBytes))
+        return synchronized(keyLock) {
+            val cipher = Cipher.getInstance(transformation)
+            val spec = GCMParameterSpec(128, iv)
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), spec)
+            String(cipher.doFinal(encryptedBytes))
+        }
     }
 
     protected open fun getOrCreateKey(): SecretKey = synchronized(keyLock) {

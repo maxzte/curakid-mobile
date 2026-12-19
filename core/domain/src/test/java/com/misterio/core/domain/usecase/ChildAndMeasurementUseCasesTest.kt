@@ -268,14 +268,17 @@ class ChildAndMeasurementUseCasesTest {
     }
 
     @Test
-    fun addMeasurement_onePositiveWithNonPositiveSibling_returnsIllegalArgumentFailure() = runTest {
+    fun addMeasurement_onePositiveWithNonPositiveOrNonFiniteSibling_returnsIllegalArgumentFailure() = runTest {
         val useCase = AddMeasurementUseCase(measurementRepository)
         val childId = UUID.randomUUID()
 
         val zeroSibling = useCase(childId, weight = 7.5, height = 0.0, headCirc = null)
         val negativeSibling = useCase(childId, weight = 7.5, height = null, headCirc = -2.0)
+        val nanSibling = useCase(childId, weight = 7.5, height = Double.NaN, headCirc = null)
+        val infSibling = useCase(childId, weight = 7.5, height = null, headCirc = Double.POSITIVE_INFINITY)
+        val onlyInf = useCase(childId, weight = Double.POSITIVE_INFINITY, height = null, headCirc = null)
 
-        listOf(zeroSibling, negativeSibling).forEach { result ->
+        listOf(zeroSibling, negativeSibling, nanSibling, infSibling, onlyInf).forEach { result ->
             assertTrue(result.isFailure)
             assertTrue(result.exceptionOrNull() is IllegalArgumentException)
         }
